@@ -17,6 +17,7 @@ from torch import Tensor, nn
 
 from therapml.decoding import generate, sample_next_token, top_k_filter, top_p_filter
 from therapml.quantize import quantize_int8, dequantize_int8, quantize_model_int8
+from therapml.serving import stream_decode, load_test, server_client
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -179,7 +180,16 @@ def run_stream_decode(
     step may run per ``next()``. That is what makes time-to-first-token
     measurable.
     """
-    raise NotImplementedError
+    return stream_decode(
+        model,
+        prompt_ids,
+        max_new_tokens,
+        temperature,
+        top_k,
+        top_p,
+        context_length,
+        use_kv_cache,
+    )
 
 
 def run_load_test(
@@ -209,7 +219,7 @@ def run_load_test(
         ``total_time`` – wall-clock seconds from the first request start to the last request end
         ``throughput`` – total tokens over all requests / ``total_time``
     """
-    raise NotImplementedError
+    return load_test(send_request, prompts, concurrency)
 
 
 def get_server_client(base_url: str, model: str, max_tokens: int) -> Callable[[str], Iterator[str]]:
@@ -221,4 +231,4 @@ def get_server_client(base_url: str, model: str, max_tokens: int) -> Callable[[s
     chunk per streamed token (e.g. from the OpenAI-compatible
     ``POST {base_url}/v1/completions`` endpoint with ``"stream": true``).
     """
-    raise NotImplementedError
+    return server_client(base_url, model, max_tokens)
