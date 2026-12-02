@@ -21,6 +21,8 @@ from therapml.decoding import generate, sample_next_token, top_k_filter, top_p_f
 from therapml.quantize import quantize_int8, dequantize_int8, quantize_model_int8
 from therapml.serving import stream_decode, load_test, server_client
 from therapml.mmlu import format_mmlu_prompt, continuation_logprob, mmlu_eval
+from therapml.metrics import lcs_length, rouge_l
+from nltk.translate.bleu_score import corpus_bleu
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -349,7 +351,7 @@ def run_mmlu_eval(
 
 def run_lcs_length(a: list[str], b: list[str]) -> int:
     """Length of the longest common subsequence of two token lists."""
-    raise NotImplementedError
+    return lcs_length(a, b)
 
 
 def run_rouge_l(reference: str, candidate: str) -> dict[str, float]:
@@ -366,7 +368,7 @@ def run_rouge_l(reference: str, candidate: str) -> dict[str, float]:
     Return ``{"precision", "recall", "fmeasure"}``, all 0.0 if either side has
     no tokens (or the LCS is empty).
     """
-    raise NotImplementedError
+    return rouge_l(reference, candidate)
 
 
 def run_bleu(
@@ -389,7 +391,7 @@ def run_bleu(
       shorter one wins a tie). ``BP = 1`` if ``c > r`` else ``exp(1 − r / c)``.
     * ``BLEU = BP · exp(Σ log(p_n) / max_n)``, and 0 if any ``p_n`` is 0.
     """
-    raise NotImplementedError
+    return corpus_bleu(list_of_references, hypotheses, weights=[1.0 / max_n] * max_n)
 
 
 # --- Task 3: LLM-as-a-Judge  (judge_suite.py) --------------------------------
