@@ -1,18 +1,20 @@
 """
-Adapter module for Phase 3 — glue layer between learner implementations (in
-therapml/) and the Phase 3 test suite.
+Adapter module for Phases 3–5 — glue layer between learner implementations (in
+therapml/) and the Phase 3, 4 and 5 test suites.
 
 Same rules as ``tests/adapters.py``: implement all logic inside ``therapml/`` and
-only fill in these thin wrapper functions. Phase 3 builds on your Phase 1–2 code,
-so the Phase 3 tests also import from ``tests/adapters.py`` (``get_mini_llama``,
+only fill in these thin wrapper functions. Phases 3 and 4 build on your Phase 1–2
+code, so their tests also import from ``tests/adapters.py`` (``get_mini_llama``,
 ``run_perplexity``, the BPE adapters, ``get_adam_cls``, ``run_lr_schedule`` and
-``run_gradient_clipping``). Those must already be wired up.
+``run_gradient_clipping``). Those must already be wired up. The Phase 4
+integration test also uses ``run_decode`` from Phase 3.
 """
 
 from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 from jaxtyping import Float, Int
+from numpy.typing import NDArray
 from torch import Tensor, nn
 
 from therapml.decoding import generate, sample_next_token, top_k_filter, top_p_filter
@@ -40,7 +42,9 @@ from therapml.serving import stream_decode, load_test, server_client
 # ``top_k=None`` and ``top_p=None`` disable the corresponding filter.
 
 
-def run_top_k_filter(logits: Float[Tensor, "... vocab"], k: int) -> Float[Tensor, "... vocab"]:
+def run_top_k_filter(
+    logits: Float[Tensor, "... vocab"], k: int
+) -> Float[Tensor, "... vocab"]:
     """Keep the *k* largest logits along the last dimension and set every other
     entry to ``-inf``. Kept logits are returned unchanged. ``k >= vocab`` keeps
     everything. Each row is filtered independently. Do not modify *logits* in
@@ -48,7 +52,9 @@ def run_top_k_filter(logits: Float[Tensor, "... vocab"], k: int) -> Float[Tensor
     return top_k_filter(logits, k)
 
 
-def run_top_p_filter(logits: Float[Tensor, "... vocab"], p: float) -> Float[Tensor, "... vocab"]:
+def run_top_p_filter(
+    logits: Float[Tensor, "... vocab"], p: float
+) -> Float[Tensor, "... vocab"]:
     """Nucleus filter along the last dimension.
 
     Sort tokens by probability (``softmax(logits)``), most probable first. Keep
@@ -222,7 +228,9 @@ def run_load_test(
     return load_test(send_request, prompts, concurrency)
 
 
-def get_server_client(base_url: str, model: str, max_tokens: int) -> Callable[[str], Iterator[str]]:
+def get_server_client(
+    base_url: str, model: str, max_tokens: int
+) -> Callable[[str], Iterator[str]]:
     """*Optional* — only used when ``PHASE3_SERVER_URL`` is set.
 
     Return a ``send_request(prompt)`` callable for your running vLLM or TGI
