@@ -1,0 +1,6 @@
+both rouge and bleu computes surface level n-gram overlaps without taking into account any meaning, context, or quality. in open ended generation will inherently have many valid answers. These metrics will fail because of the following reasons (not an exhaustive list):
+
+    1. they will severely penalize paraphrases even if the meaning remains unaltered.
+    2. they will show unwanted behaviour when length of text changes (bleu's brevity penalty somewhat neutralizes it)
+    3. they will likely give a higher score to a hallucinated text when keyword matches even if the factuality is totally made up.
+    4. they compare against rigid answers instead of semantics or logic.
