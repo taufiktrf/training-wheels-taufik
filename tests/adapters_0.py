@@ -23,6 +23,14 @@ from therapml.serving import stream_decode, load_test, server_client
 from therapml.mmlu import format_mmlu_prompt, continuation_logprob, mmlu_eval
 from therapml.metrics import lcs_length, rouge_l
 from nltk.translate.bleu_score import corpus_bleu
+from therapml.judge_suite import (
+    build_judge_prompt,
+    parse_judge_output,
+    judge_batch,
+    judge_summary,
+    teacher_judge,
+    CostTracker,
+)
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -423,7 +431,7 @@ def run_build_judge_prompt(rubric: dict, item: dict) -> str:
     ``JSON`` (asking for the JSON output format described above). The wording
     is up to you.
     """
-    raise NotImplementedError
+    return build_judge_prompt(rubric, item)
 
 
 def run_parse_judge_output(text: str, rubric: dict) -> dict[str, int]:
@@ -438,7 +446,7 @@ def run_parse_judge_output(text: str, rubric: dict) -> dict[str, int]:
     * Raise ``ValueError`` if no such object exists, or a score is missing, not
       an integer, or outside ``rubric["scale"]``.
     """
-    raise NotImplementedError
+    return parse_judge_output(text, rubric)
 
 
 def run_judge_batch(
@@ -457,7 +465,9 @@ def run_judge_batch(
     judge again with the same prompt, up to *max_retries* extra times. If every
     attempt fails, that item's result is ``None``. Results keep the order of *items*.
     """
-    raise NotImplementedError
+    return judge_batch(
+        judge, rubric, items, max_workers=max_workers, max_retries=max_retries
+    )
 
 
 def run_judge_summary(
@@ -468,7 +478,7 @@ def run_judge_summary(
     Return ``{dimension: {"mean": float, "std": float, "n": int}}`` where ``std``
     is the *sample* standard deviation (``ddof=1``), or 0.0 when ``n == 1``.
     """
-    raise NotImplementedError
+    return judge_summary(results, rubric)
 
 
 # --- Task 4: Human Evaluation Baseline & Bias Detection  (bias_probe.py) ------
@@ -565,7 +575,9 @@ def get_cost_tracker(
     Calls may come from several threads at once (``run_judge_batch``), so the
     counters must be thread-safe.
     """
-    raise NotImplementedError
+    return CostTracker(
+        judge, count_tokens, input_price_per_million, output_price_per_million
+    )
 
 
 def get_teacher_judge(
@@ -578,7 +590,7 @@ def get_teacher_judge(
     OpenAI-compatible ``POST {base_url}/v1/chat/completions`` endpoint with
     ``temperature=0``.
     """
-    raise NotImplementedError
+    return teacher_judge(base_url, model, api_key)
 
 
 # ============================================================================
