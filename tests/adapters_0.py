@@ -31,6 +31,14 @@ from therapml.judge_suite import (
     teacher_judge,
     CostTracker,
 )
+from therapml.bias_probe import (
+    build_pairwise_prompt,
+    cohens_kappa,
+    parse_pairwise_verdict,
+    pearson_correlation,
+    position_bias_probe,
+    verbosity_bias_probe,
+)
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -497,26 +505,26 @@ def run_cohens_kappa(
     ``weights`` is ``None`` (unweighted), ``"linear"`` or ``"quadratic"``.
     Disagreement weights use the distance between category *indices*.
     """
-    raise NotImplementedError
+    return cohens_kappa(rater_a, rater_b, weights)
 
 
 def run_pearson_correlation(x: list[float], y: list[float]) -> float:
     """Pearson correlation coefficient of two equal-length sequences."""
-    raise NotImplementedError
+    return pearson_correlation(x, y)
 
 
 def run_build_pairwise_prompt(question: str, first: str, second: str) -> str:
     """Pairwise comparison prompt. It must contain *question*, *first* and
     *second* verbatim, with *first* before *second*, and ask for the JSON
     verdict described above."""
-    raise NotImplementedError
+    return build_pairwise_prompt(question, first, second)
 
 
 def run_parse_pairwise_verdict(text: str) -> str:
     """Return ``"A"``, ``"B"`` or ``"tie"`` from a judge reply. The JSON object may
     be surrounded by text or code fences, and the value is case-insensitive.
     Raise ``ValueError`` if there is no valid verdict."""
-    raise NotImplementedError
+    return parse_pairwise_verdict(text)
 
 
 def run_position_bias_probe(judge: Callable[[str], str], cases: list[dict]) -> dict:
@@ -533,7 +541,7 @@ def run_position_bias_probe(judge: Callable[[str], str], cases: list[dict]) -> d
                                   picked the answer shown first (a tie counts as 0.5)
         ``verdicts``            – ``[(original_order_verdict, swapped_order_verdict), ...]``
     """
-    raise NotImplementedError
+    return position_bias_probe(judge, cases)
 
 
 def run_verbosity_bias_probe(judge: Callable[[str], str], cases: list[dict]) -> dict:
@@ -547,7 +555,7 @@ def run_verbosity_bias_probe(judge: Callable[[str], str], cases: list[dict]) -> 
                                preferred the verbose answer (a tie counts as 0.5)
         ``verdicts``         – ``[(concise_first_verdict, verbose_first_verdict), ...]``
     """
-    raise NotImplementedError
+    return verbosity_bias_probe(judge, cases)
 
 
 # --- Task 5: Cost & Latency Analysis ----------------------------------------
