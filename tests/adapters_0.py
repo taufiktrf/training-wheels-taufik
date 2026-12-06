@@ -39,6 +39,12 @@ from therapml.bias_probe import (
     position_bias_probe,
     verbosity_bias_probe,
 )
+from therapml.embeddings import (
+    benchmark_embedder,
+    embedding_model,
+    precision_at_k,
+    recall_at_k,
+)
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -620,12 +626,12 @@ def get_teacher_judge(
 
 def run_recall_at_k(retrieved: list[list], relevant: list[set], k: int) -> float:
     """Mean over queries of ``|retrieved[i][:k] ∩ relevant[i]| / |relevant[i]|``."""
-    raise NotImplementedError
+    return recall_at_k(retrieved, relevant, k)
 
 
 def run_precision_at_k(retrieved: list[list], relevant: list[set], k: int) -> float:
     """Mean over queries of ``|retrieved[i][:k] ∩ relevant[i]| / k``."""
-    raise NotImplementedError
+    return precision_at_k(retrieved, relevant, k)
 
 
 def run_benchmark_embedder(
@@ -645,7 +651,7 @@ def run_benchmark_embedder(
         ``latency_ms_per_doc`` – milliseconds per document for the document embedding call
         ``recall@{k}``         – one entry per k in *ks*, e.g. ``"recall@5"``
     """
-    raise NotImplementedError
+    return benchmark_embedder(embed_fn, documents, queries, relevant, ks)
 
 
 def get_embedding_model(name: str) -> Callable[[list[str]], NDArray]:
@@ -654,7 +660,7 @@ def get_embedding_model(name: str) -> Callable[[list[str]], NDArray]:
     Return an ``embed_fn`` for the named model, e.g.
     ``"sentence-transformers/all-MiniLM-L6-v2"`` or ``"BAAI/bge-large-en-v1.5"``.
     """
-    raise NotImplementedError
+    return embedding_model(name)
 
 
 # --- Part 1 · Task 2: Vector Database Integration ---------------------------------
