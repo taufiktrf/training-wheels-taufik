@@ -5,6 +5,7 @@ description = "Training module for TherapML Team"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "chromadb>=1.5.9",
     "einops>=0.8.2",
     "jaxtyping>=0.3.7",
     "matplotlib>=3.11.2",
