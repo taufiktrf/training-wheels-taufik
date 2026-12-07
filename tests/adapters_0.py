@@ -45,6 +45,7 @@ from therapml.embeddings import (
     precision_at_k,
     recall_at_k,
 )
+from therapml.vector_store import VectorStore
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -688,7 +689,7 @@ def get_vector_store(dim: int) -> Any:
 
     Every call to ``get_vector_store`` must return a new, independent collection.
     """
-    raise NotImplementedError
+    return VectorStore(dim)
 
 
 # --- Part 1 · Task 3: Chunking Strategy Comparison --------------------------------
