@@ -17,13 +17,13 @@ from jaxtyping import Float, Int
 from numpy.typing import NDArray
 from torch import Tensor, nn
 
-from therapml.decoding import generate, sample_next_token, top_k_filter, top_p_filter
-from therapml.quantize import quantize_int8, dequantize_int8, quantize_model_int8
-from therapml.serving import stream_decode, load_test, server_client
-from therapml.mmlu import format_mmlu_prompt, continuation_logprob, mmlu_eval
-from therapml.metrics import lcs_length, rouge_l
+from therapml.phase_3.decoding import generate, sample_next_token, top_k_filter, top_p_filter
+from therapml.phase_3.quantize import quantize_int8, dequantize_int8, quantize_model_int8
+from therapml.phase_3.serving import stream_decode, load_test, server_client
+from therapml.phase_4.mmlu import format_mmlu_prompt, continuation_logprob, mmlu_eval
+from therapml.phase_4.metrics import lcs_length, rouge_l
 from nltk.translate.bleu_score import corpus_bleu
-from therapml.judge_suite import (
+from therapml.phase_4.judge_suite import (
     build_judge_prompt,
     parse_judge_output,
     judge_batch,
@@ -31,7 +31,7 @@ from therapml.judge_suite import (
     teacher_judge,
     CostTracker,
 )
-from therapml.bias_probe import (
+from therapml.phase_4.bias_probe import (
     build_pairwise_prompt,
     cohens_kappa,
     parse_pairwise_verdict,
@@ -39,13 +39,13 @@ from therapml.bias_probe import (
     position_bias_probe,
     verbosity_bias_probe,
 )
-from therapml.embeddings import (
+from therapml.phase_5.embeddings import (
     benchmark_embedder,
     embedding_model,
     precision_at_k,
     recall_at_k,
 )
-from therapml.vector_store import VectorStore
+from therapml.phase_5.vector_store import VectorStore
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)

@@ -15,37 +15,37 @@ from jaxtyping import Bool, Float, Int
 import torch
 from torch import Tensor, nn
 
-from therapml.pca import pca
-from therapml.svd import truncated_svd
-from therapml.mle import mle_gaussian
-from therapml.numerical_stability import log_sum_exp
-from therapml.info_theory import (
+from therapml.phase_1.pca import pca
+from therapml.phase_1.svd import truncated_svd
+from therapml.phase_1.mle import mle_gaussian
+from therapml.phase_1.numerical_stability import log_sum_exp
+from therapml.phase_1.info_theory import (
     entropy,
     kl_divergence,
     cross_entropy,
     mutual_information,
 )
-from therapml.optimizers import sgd_fit, sgd_momentum_fit, adam_fit
-from therapml.autograd import Value
-from therapml.linear import linear, kaiming_init, xavier_init
-from therapml.activations import MySigmoid, MyReLU, MyGELU, MySoftmax, MySwiGLU
-from therapml.loss import MyCrossEntropyLoss, MyKLDivergenceLoss
-from therapml.pt_optimizers import MyAdamW, MySGD
-from therapml.dropout import MyDropout
-from therapml.normalization import MyLayerNorm, MyRMSNorm
-from therapml.mnist_model import CustomMNISTModel
-from therapml.bpe import BPETokenizer
-from therapml.attention import (
+from therapml.phase_1.optimizers import sgd_fit, sgd_momentum_fit, adam_fit
+from therapml.phase_1.autograd import Value
+from therapml.phase_1.linear import linear, kaiming_init, xavier_init
+from therapml.phase_1.activations import MySigmoid, MyReLU, MyGELU, MySoftmax, MySwiGLU
+from therapml.phase_1.loss import MyCrossEntropyLoss, MyKLDivergenceLoss
+from therapml.phase_1.pt_optimizers import MyAdamW, MySGD
+from therapml.phase_1.dropout import MyDropout
+from therapml.phase_1.normalization import MyLayerNorm, MyRMSNorm
+from therapml.phase_1.mnist_model import CustomMNISTModel
+from therapml.phase_2.bpe import BPETokenizer
+from therapml.phase_2.attention import (
     scaled_dot_product_attention,
     causal_self_attention,
     multihead_self_attention,
     grouped_query_attention,
 )
-from therapml.rope import apply_rope
-from therapml.kv_cache import KVCachedAttention
-from therapml.model import TransformerBlock, MiniLlama, parameter_audit
-from therapml.training import lr_schedule, clip_gradients
-from therapml.evaluation import perplexity, generate
+from therapml.phase_2.rope import apply_rope
+from therapml.phase_2.kv_cache import KVCachedAttention
+from therapml.phase_2.model import TransformerBlock, MiniLlama, parameter_audit
+from therapml.phase_2.training import lr_schedule, clip_gradients
+from therapml.phase_2.evaluation import perplexity, generate
 
 # ============================================================================
 # Pre-phase: Tensor Operations (kept from original repo)
