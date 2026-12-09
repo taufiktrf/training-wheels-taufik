@@ -4,6 +4,8 @@
 
 Run from the repository root. Task 2 uses ChromaDB, and the command sets the numerical library thread counts to one for the latency benchmark.
 
+On Linux x86-64 with SQLite older than 3.35.0, run `uv add pysqlite3-binary` once before the benchmark.
+
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 PHASE5_EMBEDDING_MODELS=sentence-transformers/all-MiniLM-L6-v2,BAAI/bge-large-en-v1.5 \
