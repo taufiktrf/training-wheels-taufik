@@ -15,7 +15,7 @@ vllm serve Qwen/Qwen2.5-0.5B-Instruct --host 127.0.0.1 --max-model-len 1024 --gp
 Once vLLM reports `Application startup complete`, run the benchmark in a second terminal.
 
 ```sh
-PHASE3_SERVER_URL=http://127.0.0.1:8000 PHASE3_SERVER_MODEL=Qwen/Qwen2.5-0.5B-Instruct pytest tests/phase_3/test_serving.py::TestServerBenchmark::test_server_load
+PHASE3_SERVER_URL=http://127.0.0.1:8000 PHASE3_SERVER_MODEL=Qwen/Qwen2.5-0.5B-Instruct pytest tests/phase_3/
 ```
 
 
