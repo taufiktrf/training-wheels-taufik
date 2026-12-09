@@ -18,15 +18,6 @@ Once vLLM reports `Application startup complete`, run the benchmark in a second 
 PHASE3_SERVER_URL=http://127.0.0.1:8000 PHASE3_SERVER_MODEL=Qwen/Qwen2.5-0.5B-Instruct pytest tests/phase_3/test_serving.py::TestServerBenchmark::test_server_load
 ```
 
-### Full Phase 3 suite in one terminal
-
-With port 8000 free, paste this block to start vLLM, wait for the model, and run the whole phase. The server stops when pytest finishes.
-
-```bash
-bash -ec 'model=Qwen/Qwen2.5-0.5B-Instruct; url=http://127.0.0.1:8000; setsid vllm serve "$model" --host 127.0.0.1 --max-model-len 1024 --gpu-memory-utilization 0.5 --attention-backend TRITON_ATTN & pid=$!
-trap "kill -- -$pid 2>/dev/null || true; wait $pid 2>/dev/null || true" EXIT; until curl -fsS --max-time 2 "$url/v1/models" 2>/dev/null | grep -Fq "\"$model\""; do kill -0 "$pid" && (( SECONDS < 180 )) || exit 1; sleep 1; done
-PHASE3_SERVER_URL="$url" PHASE3_SERVER_MODEL="$model" pytest tests/phase_3'
-```
 
 ## Tasks
 

@@ -1,5 +1,0 @@
-model                                      dim   ms/doc   R@5    R@10
-sentence-transformers/all-MiniLM-L6-v2      384    0.155 0.617  0.767
-BAAI/bge-large-en-v1.5                     1024    1.922 0.683  0.783
-
-from the table, we see the latency is almost 1.922/0.155 ~ 6 times for the bge model. The performance gain for Recall@5 is good enough which quickly fades if we go for Recall@10. Considering we will take 10 documents, I think a performance drop of <2% is reasonable tradeoff. Therefore, "all-MiniLM-L6-v2" is a better model in our use case if we considering 10 or more retrievals.

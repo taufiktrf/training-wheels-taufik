@@ -2,11 +2,12 @@
 
 ## Run tasks 1 and 2
 
-Run from the repository root with the training environment active.
+Run from the repository root. Task 2 uses ChromaDB, and the command sets the numerical library thread counts to one for the latency benchmark.
 
 ```sh
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 PHASE5_EMBEDDING_MODELS=sentence-transformers/all-MiniLM-L6-v2,BAAI/bge-large-en-v1.5 \
-pytest tests/phase_5/part_1/test_embeddings.py tests/phase_5/part_1/test_vector_store.py
+uv run pytest tests/phase_5/part_1/test_embeddings.py tests/phase_5/part_1/test_vector_store.py -v -s
 ```
 
 ## Part 1: Foundations — Embeddings & Storage (Week 6, Days 4–5)

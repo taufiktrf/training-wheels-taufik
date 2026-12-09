@@ -1,73 +1,106 @@
 # Phase 2 — Tokenization & Transformer Architecture
 
-Run these commands from the repository root with the virtual environment active. Training uses the bundled TinyShakespeare text.
+## Run the phase suite
 
-```bash
-# Week 3 · Tokenization and attention
-python -m therapml.phase_2.vocab_size_experiment  # BPE compression by vocabulary size
-python -m therapml.phase_2.causal_attention_heatmap  # Which earlier tokens each token attends to
-python -m therapml.phase_2.gqa_memory_comparison  # Cache memory by number of key/value heads
-python -m therapml.phase_2.kv_cache_benchmark  # Generation speed with and without caching
+Run from the repository root with the training environment active and a CUDA GPU visible to PyTorch.
 
-# Week 4 · Mini-Llama
-python -m therapml.phase_2.train  # Train for 600 steps (adjust with --steps)
-python -m therapml.phase_2.mixed_precision_benchmark  # Training speed by numeric precision
-python -m therapml.phase_2.evaluation_and_monitoring  # Track gradients and sample text over 2,000 steps
-python -m therapml.phase_2.ablation_study  # Compare grouped-query and multi-head attention
-
+```sh
 pytest tests/phase_2
 ```
 
-Plots and Mini-Llama completions go in [`artifacts/`](artifacts/). Offline training logs go in `artifacts/wandb/`. The same artifacts folder contains notes on BPE vocabulary size and edge cases, the attention scaling derivation, and the ablation analysis.
+## Part 1: Tokenization & Attention Mechanisms (Week 3)
 
-## Task and test reference
+### Tokenization Tasks
 
-### Part 1: Tokenization & Attention Mechanisms (Week 3)
+1. **Byte Pair Encoding (BPE) from Scratch:**
+   * Implement a complete BPE tokenizer from scratch in Python (no `tiktoken`, no `sentencepiece`):
+     * `train(corpus,vocab_size)` — Learn merge rules from a training corpus.
+     * `encode(text) → list[int]` — Encode text into token IDs.
+     * `decode(token_ids) → str` — Decode token IDs back into text.
+   * Train on a subset of TinyShakespeare.
+   * Verify that `decode(encode(text)) == text` for all test strings (roundtrip invariant).
+2. **Vocabulary Size Experiment:**
+   * Train BPE tokenizers with vocab sizes $V\in \{256,1000,5000,10000,32000\}$.
+   * For each, measure: average tokens per sentence, compression ratio (bytes/token), and the ability to represent rare words.
+   * Plot compression ratio vs. vocab size. Discuss the trade-off between vocabulary size and sequence length.
+3. **Special Tokens & Edge Cases:**
+   * Add special tokens: `<PAD>`, `<BOS>`, `<EOS>`, `<UNK>`.
+   * Handle edge cases: Unicode characters, emoji, whitespace normalization, mixed-language text.
+   * Document how your tokenizer handles each case.
 
-All attention adapters take plain weight tensors (no biases) and must support autograd and arbitrary leading batch dimensions.
+### Attention Tasks
 
-| Test File | Task | What You Implement | Key Acceptance Criteria |
-|---|---|---|---|
-| [`test_bpe.py`](../../tests/phase_2/part_1/test_bpe.py) | BPE from Scratch | `run_train_bpe`, `run_bpe_encode`, `run_bpe_decode`, `get_bpe_vocab` | Exact vocab size; ids 0–255 = raw bytes; merges follow pair frequency; `decode(encode(s)) == s` for every test string; ≥1.8 bytes/token on held-out text (V=1000); training ≤30 s, encoding ≥10 KB/s |
-| [`test_vocab_size.py`](../../tests/phase_2/part_1/test_vocab_size.py) | Vocabulary Size Experiment | *(reuses the BPE adapters)* | Compression ratio ↑ and tokens/sentence ↓ as V ∈ {256, 512, 1000, 2000} grows; rare words still round-trip |
-| [`test_special_tokens.py`](../../tests/phase_2/part_1/test_special_tokens.py) | Special Tokens & Edge Cases | `special_tokens=["<PAD>","<BOS>","<EOS>","<UNK>"]` | Each special token is one atomic id after the merges and is never learned as a merge; Unicode/emoji/whitespace round-trip losslessly; `<UNK>` never emitted; invalid UTF-8 decodes to U+FFFD |
-| [`test_scaled_dot_product_attention.py`](../../tests/phase_2/part_1/test_scaled_dot_product_attention.py) | Scaled Dot-Product Attention | `run_scaled_dot_product_attention(Q, K, V, mask)` | Matches `F.scaled_dot_product_attention` + snapshots (values & gradients); stable for large scores; ≤20× latency |
-| [`test_causal_attention.py`](../../tests/phase_2/part_1/test_causal_attention.py) | Causal Self-Attention | `run_causal_self_attention` | Matches PyTorch; no information flows from future tokens; ≤20× latency |
-| [`test_multihead_attention.py`](../../tests/phase_2/part_1/test_multihead_attention.py) | Multi-Head Attention | `run_multihead_self_attention` | Matches `torch.nn.MultiheadAttention` + snapshot; heads split in order and independent; ≤20× latency |
-| [`test_gqa.py`](../../tests/phase_2/part_1/test_gqa.py) | Grouped Query Attention | `run_grouped_query_attention` | Matches `F.scaled_dot_product_attention(enable_gqa=True)`; equals MHA when `num_kv_heads == num_heads`; with RoPE equals MHA with repeated K/V weights; ≤20× latency |
-| [`test_rope.py`](../../tests/phase_2/part_1/test_rope.py) | RoPE | `run_rope`, `run_multihead_self_attention_with_rope` | Snapshots; θᵢ = θ^(−2i/d) with (2i, 2i+1) pairs; norm-preserving; q·k score depends only on relative position |
-| [`test_kv_cache.py`](../../tests/phase_2/part_1/test_kv_cache.py) | KV-Cache | `get_kv_cached_attention`, `run_kv_cached_attention`, `get_kv_cache` | Prefill / token-by-token output = uncached output; K cached post-RoPE, V raw; GQA cache is `num_heads/num_kv_heads`× smaller; ≥3× faster decoding at seq_len 512 |
+4. **Scaled Dot-Product Attention:**
+   * Implement from scratch: $Attention(Q,\ K,\ V)\ =softmax(\frac{Q{K}^{T}}{\sqrt{{d}_{k}}})V{\ }$
+   * Explain on paper *why* we scale by $\sqrt{{d}_{k}}$ (hint: variance of dot products grows with dimension).
+5. **Causal Self-Attention:**
+   * Implement the full causal self-attention mechanism including the Q, K, V projections.
+   * Implement the "Causal Mask" (upper triangular mask set to $-\infty$) to prevent attending to future tokens.
+   * Visualize the attention weights as a heatmap for a sample input sequence.
+6. **Multi-Head Attention (MHA):**
+   * Implement splitting${d}_{model}$ into $h$ heads.
+   * Use transpose and view operations to compute attention for all heads in parallel (Batch Matrix Multiplication).
+   * Verify that your MHA output matches `torch.nn.MultiheadAttention` to within numerical tolerance.
+7. **Grouped Query Attention (GQA):**
+   * Implement GQA: use fewer Key-Value heads than Query heads (e.g., 8 Query heads, 2 KV heads).
+   * Compare memory footprint of MHA vs. GQA for a given ${d}_{model}$ and sequence length.
+   * *This is the default in Llama 3, Mistral, and Gemma. Not optional.*
+8. **Positional Embedding — Rotary Positional Embeddings (RoPE):**
+   * Implement RoPE from scratch. Generate the frequency matrix using ${\theta }_{i}=1000{0}^{-2i/d}$
+   * Apply rotation to Query and Key vectors.
+   * Demonstrate that attention scores between tokens at fixed relative distance remain constant regardless of absolute position.
+9. **KV-Cache for Efficient Inference:**
+   * Implement a KV-Cache that stores previously computed Key and Value tensors during autoregressive generation.
+   * Benchmark generation speed: with cache vs. without cache for sequences of length 128, 256, 512\. Plot tokens-per-second vs. sequence length.
 
-**Conventions the Part 1 tests rely on** (also documented in [`tests/adapters.py`](../../tests/adapters.py)):
+### File reference
 
-- **BPE:** byte-level. Token id `i < 256` is `bytes([i])`. Merges take ids 256, 257, … in the order they are learned, and special tokens come last. `vocab_size` counts all of them. Pre-tokenization and tie-breaking are up to you. Encoding must be lossless, so do not normalize whitespace.
-- **Masks:** boolean, `True` = "may attend" (same as `F.scaled_dot_product_attention`).
-- **Head layout:** projection rows are ordered head by head. In GQA, query head `i` uses KV head `i // (num_heads // num_kv_heads)`.
-- **RoPE:** RoFormer-style interleaved pairs `(x[2i], x[2i+1])`. Positions broadcast against the leading dimensions.
+* **Tokenizer** — BPE implementation, vocabulary experiments. [bpe.py](bpe.py), [vocab_size_experiment.py](vocab_size_experiment.py), [vocab_tradeoff.txt](artifacts/vocab_tradeoff.txt), [tokenization_edge_cases.txt](artifacts/tokenization_edge_cases.txt)
+* **Attention** — All attention implementations (scaled dot-product, causal, MHA, GQA, RoPE, KV-Cache). [attention.py](attention.py), [rope.py](rope.py), [kv_cache.py](kv_cache.py)
+* **Plots:** Compression ratio vs. vocab size, attention heatmaps, MHA vs. GQA memory comparison, KV-Cache speed benchmark. [causal_attention_heatmap.py](causal_attention_heatmap.py), [gqa_memory_comparison.py](gqa_memory_comparison.py), [kv_cache_benchmark.py](kv_cache_benchmark.py), [vocab_size_experiment.png](artifacts/vocab_size_experiment.png), [causal_attention_heatmap.png](artifacts/causal_attention_heatmap.png), [gqa_memory_comparison.png](artifacts/gqa_memory_comparison.png), [kv_cache_benchmark.png](artifacts/kv_cache_benchmark.png)
 
-### Part 2: The Assembly — Mini-Llama from Scratch (Week 4)
+## Part 2: The Assembly — Mini-Llama from Scratch (Week 4)
 
-| Test File | Task | What You Implement | Key Acceptance Criteria |
-|---|---|---|---|
-| [`test_transformer_block.py`](../../tests/phase_2/part_2/test_transformer_block.py) | TransformerBlock | `run_transformer_block` | Snapshot; GQA block = MHA block with repeated K/V; pre-norm residual structure; causal; ≤20× latency vs. a PyTorch-built-ins block |
-| [`test_mini_llama.py`](../../tests/phase_2/part_2/test_mini_llama.py) | MiniLlama + Parameter Audit | `run_transformer_lm`, `get_mini_llama`, `run_parameter_audit` | Snapshots (full & truncated input); **exact parameter count** (tied embedding, GQA, SwiGLU, RMSNorm, no biases); single shared embedding/output matrix; initial loss within 1 nat of ln V; audit rows/percentages correct |
-| [`test_training_loop.py`](../../tests/phase_2/part_2/test_training_loop.py) | Training Loop | `run_lr_schedule`, `run_gradient_clipping` | Linear warmup (10%) → cosine decay to `min_lr`; clipping matches `clip_grad_norm_` and returns the pre-clip norm; model works under bf16 autocast (CPU). *GPU only:* fp16 + `GradScaler` training and fp32 vs. bf16 speed |
-| [`test_evaluation.py`](../../tests/phase_2/part_2/test_evaluation.py) | Evaluation | `run_perplexity`, `run_generate` | Perplexity = exp(CE), shift-invariant; `temperature=0` is greedy; samples follow softmax(logits/T); seeded generation is reproducible; context window cropping |
-| [`test_tinyshakespeare_integration.py`](../../tests/phase_2/part_2/test_tinyshakespeare_integration.py) | End-to-End Training | *(reuses everything)* | Your BPE (V=512) + your `MiniLlama` + your `MyAdamW` (Phase 1) + schedule + clipping, 600 steps on TinyShakespeare: loss starts ≈ ln V and drops by >1.5 nats, gradient norms stay healthy, **validation perplexity < 0.5× the unigram baseline**, and samples at T ∈ {0.1, 0.7, 1.0} decode to text |
+### Tasks
 
-**Weight-dict layout for `run_transformer_block` / `run_transformer_lm`** (block keys are prefixed with `layers.{i}.` in the LM):
+1. **Architecture — Build "Mini-Llama 3":**
+   * Pre-normalization with `RMSNorm`.
+   * `SwiGLU` activation in the Feed-Forward Network.
+   * `RoPE` for positional embeddings.
+   * `GQA` (Grouped Query Attention) — **required**.
+   * Weight Tying: Tie the weights of the embedding layer and the final output projection layer.
+2. **The Assembly:**
+   * Create class `TransformerBlock(nn.Module)` — contains attention \+ FFN \+ residual connections \+ RMSNorm.
+   * Create class `MiniLlama(nn.Module)` that stacks $N$ blocks.
+   * **Model Parameter Audit:** Write a utility function that prints a table of every parameter tensor (name, shape, \# parameters, % of total). Know exactly how many parameters your model has and where they are.
+3. **The Training Loop:**
+   * Use your `MyAdamW` optimizer.
+   * Implement Gradient Clipping (`torch.nn.utils.clip_grad_norm_`, max\_norm=1.0).
+   * Implement a Learning Rate schedule: **Linear Warmup** (first 10% of steps) \+ **Cosine Decay** (remaining 90%).
+   * Implement **Mixed-Precision Training** using `torch.cuda.amp.autocast` and `GradScaler`. Compare training speed (steps/sec) in fp32 vs. bf16/fp16.
+   * Log everything to **W\&B / MLflow**: loss curves, learning rate schedule, gradient norms, generation samples.
+4. **Tokenization:** Use *your BPE tokenizer* from Part 1 (or `tiktoken` as a fallback). Do NOT use character-level tokenization — the model must learn subword representations.
 
-| Key | Shape | Meaning |
-|---|---|---|
-| `attn.q_proj.weight` | `(d_model, d_model)` | Query projection |
-| `attn.k_proj.weight`, `attn.v_proj.weight` | `(num_kv_heads · d_head, d_model)` | Key / value projections (GQA) |
-| `attn.output_proj.weight` | `(d_model, d_model)` | Output projection |
-| `ln1.weight`, `ln2.weight` | `(d_model,)` | RMSNorm gains (eps = 1e-5) before attention / FFN |
-| `ffn.w1.weight`, `ffn.w3.weight` | `(d_ff, d_model)` | SwiGLU gate / up projections |
-| `ffn.w2.weight` | `(d_model, d_ff)` | SwiGLU down projection: `w2(SiLU(w1·x) ⊙ w3·x)` |
-| `token_embeddings.weight`, `lm_head.weight` | `(vocab_size, d_model)` | LM only |
-| `ln_final.weight` | `(d_model,)` | LM only — final RMSNorm |
+5. **Evaluation Strategy:**
+   * **Dataset:** TinyShakespeare tokenized with your BPE tokenizer.
+   * **Metric 1 — Perplexity:** Compute perplexity \= ${e}^{cross-entropyloss}$ on a held-out validation set. Report perplexity, not just raw loss.
+   * **Metric 2 — Qualitative Generation:** Every 500 steps, generate 100 tokens with temperature $T\in \{0.1,0.7,1.0\}$:
+     * *Step 0:* `"aghjs djk"` (Random noise)
+     * *Step 500:* `"The and the of..."` (Learning common tokens)
+     * *Step 2000:* `"KING HENRY: What say you..."` (Learning grammar and structure)
+   * **Metric 3 — Gradient Health:** Plot gradient norms per layer over training. They should remain stable (no explosions, no vanishing).
+6. **Ablation Study:** Train at least two model variants to study the effect of a design choice:
+   * Example: RMSNorm vs. LayerNorm, SwiGLU vs. GELU, GQA vs. MHA, different model depths/widths.
+   * Compare perplexity and training speed. Write a short analysis.
 
-> The reference checkpoint in [`tests/fixtures/ts_tests/`](../../tests/fixtures/ts_tests/) is **untied**, so `run_transformer_lm` must be able to load a separate `lm_head`. The model returned by `get_mini_llama` must be **tied**.
+### File reference
 
-> The ablation study (Task 6) is a written deliverable and has no automated tests.
+* **PyTorch library** — Custom autograd engine, activations, optimizers, layers, normalization. [phase_1/](../phase_1/)
+* **Tokenizer** — BPE implementation, vocabulary experiments. [bpe.py](bpe.py)
+* **Attention** — All attention implementations. [attention.py](attention.py), [rope.py](rope.py), [kv_cache.py](kv_cache.py)
+* `model.py` — The Mini-Llama architecture. [model.py](model.py)
+* `train.py` — The training script with W\&B logging. [train.py](train.py), [training.py](training.py), [mixed_precision_benchmark.py](mixed_precision_benchmark.py), [mixed_precision_benchmark.png](artifacts/mixed_precision_benchmark.png)
+* **Tests** — Unit comparison scripts verifying each custom component against PyTorch equivalents. [phase_2/](../../tests/phase_2/)
+* **Training logs** — Loss curves, perplexity plots, gradient norms, and generated text samples. [evaluation.py](evaluation.py), [evaluation_and_monitoring.py](evaluation_and_monitoring.py), [training_curves.png](artifacts/training_curves.png), [gradient_health.png](artifacts/gradient_health.png), [generation_samples.txt](artifacts/generation_samples.txt), [evaluation_generation_samples.txt](artifacts/evaluation_generation_samples.txt)
+* **Ablation study** — Ablation study results and analysis. [ablation_study.py](ablation_study.py), [ablation_results.png](artifacts/ablation_results.png), [ablation_analysis.txt](artifacts/ablation_analysis.txt)
+* **PDF Report:** All hand-derived equations (backpropagation, MLE, cross-entropy, scaling factor for attention) \+ ablation analysis. [backprop.pdf](../phase_1/artifacts/backprop.pdf), [MLE.pdf](../phase_1/artifacts/MLE.pdf), [crossentropy.pdf](../phase_1/artifacts/crossentropy.pdf), [attention_Scaling.pdf](artifacts/attention_Scaling.pdf)
