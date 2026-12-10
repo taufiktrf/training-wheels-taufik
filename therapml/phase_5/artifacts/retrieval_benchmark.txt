@@ -1,0 +1,6 @@
+Method        Recall@5  Precision@5
+bm25            85.14%       58.51%
+dense           88.55%       76.87%
+hybrid          90.16%       70.68%
+reranked        90.76%       80.96%
+Precision@5 after re-ranking  70.68% → 80.96% (+10.28 pp)
