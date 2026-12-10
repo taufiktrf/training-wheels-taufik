@@ -46,6 +46,8 @@ from therapml.phase_5.embeddings import (
     precision_at_k,
     recall_at_k,
 )
+from therapml.phase_5.hybrid_search import BM25Index, reciprocal_rank_fusion
+from therapml.phase_5.rerank import cross_encoder, rerank
 from therapml.phase_5.vector_store import VectorStore
 
 # ============================================================================
@@ -760,7 +762,7 @@ def get_bm25_index(corpus: list[list[str]], k1: float = 1.5, b: float = 0.75) ->
     document length. Repeated query terms count once per occurrence. (This is the
     Lucene IDF. ``rank_bm25.BM25Okapi`` uses a different one, so do not wrap it.)
     """
-    raise NotImplementedError
+    return BM25Index(corpus, k1, b)
 
 
 def run_reciprocal_rank_fusion(
@@ -769,7 +771,7 @@ def run_reciprocal_rank_fusion(
     """Fuse ranked lists with RRF: ``score(d) = Σ_r 1 / (k + rank_r(d))`` with
     1-based ranks, summing only over the lists that contain ``d``. Return every
     document as ``(doc_id, score)``, highest score first."""
-    raise NotImplementedError
+    return reciprocal_rank_fusion(rankings, k)
 
 
 # --- Part 2 · Task 5: Re-ranking ---------------------------------------------------
@@ -786,7 +788,7 @@ def run_rerank(
     Call ``score_fn`` *once* with all ``(query, text)`` pairs, sort by score
     (the earlier candidate wins a tie), and return the top *top_n* doc ids.
     """
-    raise NotImplementedError
+    return rerank(query, candidates, score_fn, top_n)
 
 
 def get_cross_encoder(name: str) -> Callable[[list[tuple[str, str]]], list[float]]:
@@ -794,7 +796,7 @@ def get_cross_encoder(name: str) -> Callable[[list[tuple[str, str]]], list[float
 
     Return a ``score_fn`` for e.g. ``"cross-encoder/ms-marco-MiniLM-L-12-v2"``.
     """
-    raise NotImplementedError
+    return cross_encoder(name)
 
 
 # --- Part 2 · Task 6: Query Transformation ---------------------------------------
