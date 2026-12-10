@@ -9,4 +9,5 @@ wheels/
 # Virtual environments
 .venv
 .mnist_data
+.narrativeqa_data/
 wandb/

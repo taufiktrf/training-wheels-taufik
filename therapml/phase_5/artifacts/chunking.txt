@@ -1,0 +1,16 @@
+Strategy                               Recall@5  Avg chars  Chunks/doc
+Fixed (250 tokens, 50 overlap)            0.857      950.2       484.0
+Recursive (1,000 chars max)               0.882      579.1       636.3
+Parent document (200-char children)       0.950      139.5      2641.7
+
+Story                                Questions   Fixed Recursive Children
+Shadows in the Moonlight (story)            50     102       118      665
+The Ebb-Tide                                50     353       481     2052
+She: A History of Adventure                 50     759       961     4578
+The NeverEnding Story (film)                50     920      1457     2563
+The Emerald City of Oz                      50     382       421     2406
+The Lair of the White Worm                  50     369       461     2400
+The Claverings                              50    1356      1659     7961
+Transformers (film)                         50     233       248     1369
+Land of the Dead                            49     230       311     1850
+Office Space                                49     136       246      573
