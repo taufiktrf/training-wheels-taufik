@@ -1,0 +1,12 @@
+Task 6 — Query transformation
+First 12 questions from HotpotQA distractor validation at revision 1908d6afbbead072334abe2965f91bd2709910ab.
+Indexed 120 passages by title. HotpotQA supporting-fact titles are the evidence labels.
+All methods use sentence-transformers/all-MiniLM-L6-v2 and the same ChromaDB index.
+HyDE uses one passage from Qwen/Qwen2.5-1.5B-Instruct.
+Decomposition uses the same LLM and fuses the top five per sub-query with RRF (k=60).
+All@2 is the percentage of questions with all labeled evidence in the first two hits.
+
+Method              Recall@2  Recall@5     All@2
+Original query        66.67%    83.33%    33.33%
+HyDE                  58.33%    83.33%    25.00%
+Decomposition         58.33%    66.67%    25.00%
