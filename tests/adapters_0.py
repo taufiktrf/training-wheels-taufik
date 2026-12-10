@@ -39,6 +39,7 @@ from therapml.phase_4.bias_probe import (
     position_bias_probe,
     verbosity_bias_probe,
 )
+from therapml.phase_5.chunking import fixed_size_chunks, parent_document_retrieval, recursive_split
 from therapml.phase_5.embeddings import (
     benchmark_embedder,
     embedding_model,
@@ -702,7 +703,7 @@ def run_fixed_size_chunks(tokens: list, chunk_size: int, overlap: int) -> list[l
     and hold up to *chunk_size* tokens. Stop after the first chunk that reaches
     the end of *tokens*. An empty input gives ``[]``. ``0 <= overlap < chunk_size``.
     """
-    raise NotImplementedError
+    return fixed_size_chunks(tokens, chunk_size, overlap)
 
 
 def run_recursive_split(
@@ -721,7 +722,7 @@ def run_recursive_split(
       remaining separators. ``""`` means "split into characters".
     * Every chunk is non-empty and at most *chunk_size* characters long.
     """
-    raise NotImplementedError
+    return recursive_split(text, chunk_size, separators)
 
 
 def run_parent_document_retrieval(
@@ -739,7 +740,7 @@ def run_parent_document_retrieval(
     have already collected, until you have *k* parent ids (or run out). Return
     those parent ids.
     """
-    raise NotImplementedError
+    return parent_document_retrieval(query, parents, embed_fn, split_fn, k)
 
 
 # --- Part 2 · Task 4: Hybrid Search — BM25 + Dense + Reciprocal Rank Fusion -------

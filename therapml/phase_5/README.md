@@ -1,6 +1,6 @@
 # Phase 5 — Advanced RAG & Context Engineering
 
-## Run tasks 1 and 2
+## Run tasks
 
 Run from the repository root. Task 2 uses ChromaDB, and the command sets the numerical library thread counts to one for the latency benchmark.
 
@@ -9,7 +9,7 @@ On Linux x86-64 with SQLite older than 3.35.0, run `uv add pysqlite3-binary` onc
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 PHASE5_EMBEDDING_MODELS=sentence-transformers/all-MiniLM-L6-v2,BAAI/bge-large-en-v1.5 \
-uv run pytest tests/phase_5/part_1/test_embeddings.py tests/phase_5/part_1/test_vector_store.py -v -s
+pytest tests/phase_5/part_1/ -v -s
 ```
 
 ## Part 1: Foundations — Embeddings & Storage (Week 6, Days 4–5)
@@ -88,7 +88,7 @@ uv run pytest tests/phase_5/part_1/test_embeddings.py tests/phase_5/part_1/test_
 ## File reference
 
 * **Embedding Benchmark:** Table comparing embedding models on latency, dimension, and retrieval quality. [embeddings.py](embeddings.py), [embeddings.txt](artifacts/embeddings.txt), [test_embeddings.py](../../tests/phase_5/part_1/test_embeddings.py)
-* **Chunking Benchmark:** Table showing Retrieval Recall for each chunking strategy. [test_chunking.py](../../tests/phase_5/part_1/test_chunking.py)
+* **Chunking Benchmark:** NarrativeQA Recall@5, average chunk size, and chunk counts for each strategy. [chunking.py](chunking.py), [chunking_benchmark.py](chunking_benchmark.py), [results](artifacts/chunking.txt), [test_chunking.py](../../tests/phase_5/part_1/test_chunking.py)
 * **Retrieval Benchmark:** Table comparing BM25 vs. Dense vs. Hybrid vs. Hybrid+Rerank. [vector_store.py](vector_store.py), [test_vector_store.py](../../tests/phase_5/part_1/test_vector_store.py), [test_hybrid_search.py](../../tests/phase_5/part_2/test_hybrid_search.py)
 * **RAG Evaluation Report:** Ragas/DeepEval scores for the full pipeline. [test_rag_evaluation.py](../../tests/phase_5/part_2/test_rag_evaluation.py)
 * `rag_pipeline.py`: Complete pipeline with hybrid search, re-ranking, query transformation, and context budget management. [test_rag_pipeline.py](../../tests/phase_5/part_2/test_rag_pipeline.py)
