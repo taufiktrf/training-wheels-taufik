@@ -1,0 +1,7 @@
+Qwen/Qwen2.5-1.5B-Instruct on 100 synthetic questions per strategy.
+Each question used the same 41 chunks across all three orders.
+
+Strategy           Evidence position   Faithfulness
+naive              middle              69.70% (69/99)
+relevance_first    first               100.00% (100/100)
+relevance_last     last                72.34% (68/94)
