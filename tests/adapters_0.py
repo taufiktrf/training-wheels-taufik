@@ -52,6 +52,7 @@ from therapml.phase_5.query_transformation import (
     decomposed_retrieve,
     hyde_retrieve,
 )
+from therapml.phase_5.rag_pipeline import RAGPipeline
 from therapml.phase_5.rerank import cross_encoder, rerank
 from therapml.phase_5.vector_store import VectorStore
 from therapml.phase_5.context_engineering import (
@@ -926,7 +927,11 @@ def get_rag_pipeline(
         e.g. ``[top_n - i for i in range(top_n)]``), and call ``llm`` once with a prompt that contains the question and every
         selected context. Return the LLM's reply as ``answer``.
     """
-    raise NotImplementedError
+    return RAGPipeline(
+        documents, embed_fn, llm, encode=encode, decode=decode,
+        context_budget=context_budget, min_relevance=min_relevance, score_fn=score_fn,
+        num_candidates=num_candidates, top_n=top_n,
+    )
 
 
 # --- Part 2 · Task 9: RAG Evaluation (Ragas-style metrics) ------------------------
