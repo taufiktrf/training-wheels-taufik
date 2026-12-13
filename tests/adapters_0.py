@@ -54,6 +54,11 @@ from therapml.phase_5.query_transformation import (
 )
 from therapml.phase_5.rerank import cross_encoder, rerank
 from therapml.phase_5.vector_store import VectorStore
+from therapml.phase_5.context_engineering import (
+    faithfulness,
+    build_context,
+    context_budget,
+)
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -863,7 +868,7 @@ def run_build_context(
 
     Sorting is stable: chunks with equal scores keep their given order.
     """
-    raise NotImplementedError
+    return build_context(chunks, scores, strategy, separator)
 
 
 def run_context_budget(
@@ -881,7 +886,7 @@ def run_context_budget(
     take ``decode`` of its first *remaining* tokens (if any remain) and stop.
     Return the selected texts in the order they were taken.
     """
-    raise NotImplementedError
+    return context_budget(chunks, scores, budget, encode, decode)
 
 
 # --- Part 2 · Tasks 4–8: The full pipeline  (rag_pipeline.py) ---------------------
@@ -949,7 +954,7 @@ def run_faithfulness(
     check each one with ``is_supported(claim, context)`` where *context* is all
     *contexts* joined with ``"\\n\\n"``, and return the supported fraction.
     Return ``float("nan")`` if the answer has no claims."""
-    raise NotImplementedError
+    return faithfulness(answer, contexts, extract_claims, is_supported)
 
 
 def run_answer_relevancy(
