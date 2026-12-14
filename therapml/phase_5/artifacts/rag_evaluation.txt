@@ -1,0 +1,10 @@
+Task 9 — Ragas evaluation
+HotpotQA distractor validation rows 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26. Ten passages per question, up to five retrieved.
+Reader Qwen/Qwen2.5-1.5B-Instruct. Judge Qwen/Qwen2.5-3B-Instruct. Embedder sentence-transformers/all-MiniLM-L6-v2.
+Hybrid + reranker uses cross-encoder/ms-marco-MiniLM-L-6-v2. Both use a 1,024-token context budget and short answers.
+Precision and recall use labeled passage IDs. Abstentions score zero on answer metrics. Undefined scores count as zero.
+Best on this sample — Hybrid (highest mean of the four scores).
+
+Configuration        Context precision     Context recall       Faithfulness   Answer relevancy               Mean    Abstained
+Hybrid                           0.320              0.800              0.500              0.668              0.572         0/15
+Hybrid + reranker                0.320              0.800              0.339              0.632              0.523         0/15
