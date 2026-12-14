@@ -53,6 +53,7 @@ from therapml.phase_5.query_transformation import (
     hyde_retrieve,
 )
 from therapml.phase_5.rag_pipeline import RAGPipeline
+from therapml.phase_5.rag_metrics import answer_relevancy, context_precision, context_recall
 from therapml.phase_5.rerank import cross_encoder, rerank
 from therapml.phase_5.vector_store import VectorStore
 from therapml.phase_5.context_engineering import (
@@ -941,12 +942,12 @@ def run_context_precision(retrieved: list, relevant: set) -> float:
     """Rank-aware context precision, as in Ragas:
     ``Σ_k precision@k · v_k / (number of relevant items in retrieved)`` with
     ``v_k = 1`` if the k-th retrieved item is relevant. 0.0 if none are."""
-    raise NotImplementedError
+    return context_precision(retrieved, relevant)
 
 
 def run_context_recall(retrieved: list, relevant: set) -> float:
     """Fraction of the *relevant* items that appear in *retrieved*."""
-    raise NotImplementedError
+    return context_recall(retrieved, relevant)
 
 
 def run_faithfulness(
@@ -972,4 +973,4 @@ def run_answer_relevancy(
     """Ragas answer relevancy: generate *n* questions that *answer* would
     answer (``generate_questions(answer, n)``), and return the mean cosine
     similarity between the embedding of *question* and each generated question."""
-    raise NotImplementedError
+    return answer_relevancy(question, answer, generate_questions, embed_fn, n)

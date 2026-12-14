@@ -8,8 +8,9 @@ On Linux x86-64 with SQLite older than 3.35.0, run `uv add pysqlite3-binary` onc
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+PHASE5_CROSS_ENCODER=Qwen/Qwen3-Reranker-0.6B \
 PHASE5_EMBEDDING_MODELS=sentence-transformers/all-MiniLM-L6-v2,BAAI/bge-large-en-v1.5 \
-pytest tests/phase_5/part_1/ -v -s
+pytest tests/phase_5/ -v -s
 ```
 
 ## Part 1: Foundations — Embeddings & Storage (Week 6, Days 4–5)
@@ -92,6 +93,6 @@ pytest tests/phase_5/part_1/ -v -s
 * **Retrieval Benchmark:** Table comparing BM25, dense retrieval, hybrid search, and hybrid search with re-ranking. [retrieval_benchmark.py](retrieval_benchmark.py), [results](artifacts/retrieval_benchmark.txt), [test_hybrid_search.py](../../tests/phase_5/part_2/test_hybrid_search.py)
 * **Query Transformation Benchmark:** Comparison of original queries, HyDE, and query decomposition on HotpotQA. [query_transformation.py](query_transformation.py), [benchmark](query_transformation_benchmark.py), [results](artifacts/query_transformation.txt)
 * **Context Engineering Benchmark:** Answer faithfulness by context order. [context_engineering.py](context_engineering.py), [benchmark](context_engineering_benchmark.py), [results](artifacts/context_engineering.txt), [tests](../../tests/phase_5/part_2/test_context_engineering.py)
-* **RAG Evaluation Report:** Ragas/DeepEval scores for the full pipeline. [test_rag_evaluation.py](../../tests/phase_5/part_2/test_rag_evaluation.py)
+* **RAG Evaluation Report:** Ragas scores for the full pipeline. [report](artifacts/rag_evaluation.md), [benchmark](rag_evaluation_benchmark.py), [test_rag_evaluation.py](../../tests/phase_5/part_2/test_rag_evaluation.py)
 * `rag_pipeline.py`: Complete pipeline with hybrid search, re-ranking, query transformation, and context budget management. [test_rag_pipeline.py](../../tests/phase_5/part_2/test_rag_pipeline.py)
 * **Failure Mode Report:** Documented failure cases with analysis and mitigations. [test_rag_pipeline.py](../../tests/phase_5/part_2/test_rag_pipeline.py)
