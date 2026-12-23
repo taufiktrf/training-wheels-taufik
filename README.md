@@ -1,12 +1,12 @@
 # TherapML training
 
-| Phase guide | What you'll find |
-| --- | --- |
-| [1 · Mathematical foundations & PyTorch internals](therapml/phase_1/README.md) | PCA and SVD, optimization, custom neural-network layers and an MNIST classifier |
-| [2 · Tokenization & transformer architecture](therapml/phase_2/README.md) | A byte-pair tokenizer, attention, Mini-Llama training, benchmarks and an ablation study |
-| [3 · The LLM lifecycle & inference](therapml/phase_3/README.md) | Decoding, quantization, serving benchmarks and a lifecycle diagram |
-| [4 · Modern LLM evaluation](therapml/phase_4/README.md) | MMLU, text-generation metrics, model judging and bias probes |
-| [5 · Advanced RAG & context engineering](therapml/phase_5/README.md) | Embedding benchmarks and vector search. Chunking and advanced retrieval are still pending. |
+| Phase guide                                                                    | What you'll find                                                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| [1 · Mathematical foundations & PyTorch internals](therapml/phase_1/README.md) | PCA and SVD, optimization, custom neural-network layers and an MNIST classifier            |
+| [2 · Tokenization & transformer architecture](therapml/phase_2/README.md)      | A byte-pair tokenizer, attention, Mini-Llama training, benchmarks and an ablation study    |
+| [3 · The LLM lifecycle & inference](therapml/phase_3/README.md)                | Decoding, quantization, serving benchmarks and a lifecycle diagram                         |
+| [4 · Modern LLM evaluation](therapml/phase_4/README.md)                        | MMLU, text-generation metrics, model judging and bias probes                               |
+| [5 · Advanced RAG & context engineering](therapml/phase_5/README.md)           | Embedding benchmarks and vector search. Chunking and advanced retrieval are still pending. |
 
 Each phase folder contains its implementation, experiments, and saved results.
 
