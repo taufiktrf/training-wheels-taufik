@@ -973,10 +973,7 @@ def run_answer_relevancy(
     """Ragas answer relevancy: generate *n* questions that *answer* would
     answer (``generate_questions(answer, n)``), and return the mean cosine
     similarity between the embedding of *question* and each generated question."""
-<<<<<<< HEAD
     return answer_relevancy(question, answer, generate_questions, embed_fn, n)
-=======
-    raise NotImplementedError
 
 
 # ============================================================================
@@ -1235,4 +1232,3 @@ def run_merge_lora_model(peft_model: nn.Module) -> nn.Module:
     Return a plain model with every adapter folded into its base weight
     (``merge_and_unload``). It must give the same logits as *peft_model*."""
     raise NotImplementedError
->>>>>>> upstream/main
