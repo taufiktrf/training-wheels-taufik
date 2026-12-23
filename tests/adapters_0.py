@@ -61,6 +61,7 @@ from therapml.phase_5.context_engineering import (
     build_context,
     context_budget,
 )
+from therapml.phase_6.finetune import quality_filter, train_val_split
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -1119,7 +1120,7 @@ def run_quality_filter(examples: list[dict], min_response_words: int = 3) -> tup
     order) and the number removed for each reason. ``removed`` always has all
     three keys. Do not modify *examples*.
     """
-    raise NotImplementedError
+    return quality_filter(examples, min_response_words)
 
 
 def run_train_val_split(examples: list, val_fraction: float = 0.1, seed: int = 0) -> tuple[list, list]:
@@ -1127,7 +1128,7 @@ def run_train_val_split(examples: list, val_fraction: float = 0.1, seed: int = 0
     and split into ``(train, val)`` with ``round(len(examples) · val_fraction)``
     validation examples. Every example ends up in exactly one split. The same
     seed always gives the same split. Do not modify *examples*."""
-    raise NotImplementedError
+    return train_val_split(examples, val_fraction, seed)
 
 
 # --- Part 2 · Step 2: Preprocessing  (finetune.py) -------------------------------

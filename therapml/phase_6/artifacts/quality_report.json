@@ -1,0 +1,16 @@
+{
+  "dataset": "anisafifi/bd-laws",
+  "revision": "9f82bbae72ba7e7ab88c1755ffdb032de4ec64c3",
+  "seed": 42,
+  "raw": 47429,
+  "removed_total": 15625,
+  "removed": {
+    "empty": 1469,
+    "too_short": 13437,
+    "duplicate": 719
+  },
+  "kept": 31804,
+  "selected": 10000,
+  "train": 9000,
+  "validation": 1000
+}

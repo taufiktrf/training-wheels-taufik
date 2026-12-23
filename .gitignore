@@ -11,3 +11,4 @@ wheels/
 .mnist_data
 .narrativeqa_data/
 wandb/
+/data/finetune/
