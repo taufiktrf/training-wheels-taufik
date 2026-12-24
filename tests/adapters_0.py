@@ -61,7 +61,13 @@ from therapml.phase_5.context_engineering import (
     build_context,
     context_budget,
 )
-from therapml.phase_6.finetune import quality_filter, train_val_split
+from therapml.phase_6.finetune import (
+    collate,
+    masked_lm_loss,
+    quality_filter,
+    tokenize_with_loss_mask,
+    train_val_split,
+)
 
 # ============================================================================
 # Phase 3: The LLM Lifecycle & Inference  (Week 5)
@@ -1156,7 +1162,7 @@ def run_tokenize_with_loss_mask(
     Return ``{"input_ids", "attention_mask", "labels"}`` as lists of ints of
     equal length, with ``attention_mask`` all ones.
     """
-    raise NotImplementedError
+    return tokenize_with_loss_mask(tokenizer, example, max_length, system_prompt)
 
 
 def run_collate(
@@ -1170,7 +1176,7 @@ def run_collate(
     ``DataCollatorForSeq2Seq``: ``input_ids`` with *pad_token_id*,
     ``attention_mask`` with 0 and ``labels`` with *label_pad_token_id*. Return
     ``torch.long`` tensors of shape ``(batch, seq)``. Do not modify *features*."""
-    raise NotImplementedError
+    return collate(features, pad_token_id, label_pad_token_id, pad_to_multiple_of)
 
 
 def run_masked_lm_loss(logits: Float[Tensor, "batch seq vocab"], labels: Int[Tensor, "batch seq"]) -> Float[Tensor, ""]:
@@ -1178,7 +1184,7 @@ def run_masked_lm_loss(logits: Float[Tensor, "batch seq vocab"], labels: Int[Ten
     the logits at position t predict ``labels[:, t + 1]``, positions with label
     ``-100`` are ignored, and the result is the mean cross-entropy over every
     remaining token in the batch."""
-    raise NotImplementedError
+    return masked_lm_loss(logits, labels)
 
 
 def run_sequence_logprobs(logits: Float[Tensor, "batch seq vocab"], labels: Int[Tensor, "batch seq"]) -> Float[Tensor, " batch"]:

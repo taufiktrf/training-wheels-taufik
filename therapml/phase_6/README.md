@@ -5,6 +5,7 @@
 Run from the repository root with the training environment active.
 
 ```sh
+PHASE6_TOKENIZER=meta-llama/Llama-3.2-1B-Instruct \
 pytest tests/phase_6/ -v -s
 ```
 
@@ -86,3 +87,4 @@ Build a single script, finetune.py, using transformers.Trainer and peft. Use the
 
 - **Concept Note** — Handwritten answers to the Part 1 checks. [Phase_6_Part_1.pdf](Phase_6_Part_1.pdf)
 - **Legal Dataset** — Prepare and split the instruction–response pairs. [finetune.py](finetune.py), [quality_report.json](artifacts/quality_report.json)
+- **Preprocessing** — Format chats, mask prompt labels, decode a sample heading and pad batches. [finetune.py](finetune.py)
