@@ -62,7 +62,13 @@ from therapml.phase_5.context_engineering import (
     context_budget,
 )
 from therapml.phase_6.finetune import (
+    apply_lora,
     collate,
+    finetune_memory_gb,
+    lora_forward,
+    lora_init,
+    lora_merge,
+    lora_trainable_params,
     masked_lm_loss,
     quality_filter,
     tokenize_with_loss_mask,
@@ -1025,7 +1031,7 @@ def run_lora_trainable_params(config: dict, r: int, target_modules: list[str]) -
     ``num_key_value_heads · head_dim``. Raise ``ValueError`` for an unknown
     module name.
     """
-    raise NotImplementedError
+    return lora_trainable_params(config, r, target_modules)
 
 
 def run_finetune_memory_gb(num_params: int, num_trainable_params: int, method: str) -> float:
@@ -1042,7 +1048,7 @@ def run_finetune_memory_gb(num_params: int, num_trainable_params: int, method: s
 
     Raise ``ValueError`` for any other *method*.
     """
-    raise NotImplementedError
+    return finetune_memory_gb(num_params, num_trainable_params, method)
 
 
 def run_lora_init(d_out: int, d_in: int, r: int) -> tuple[Float[Tensor, "r d_in"], Float[Tensor, "d_out r"]]:
@@ -1053,7 +1059,7 @@ def run_lora_init(d_out: int, d_in: int, r: int) -> tuple[Float[Tensor, "r d_in"
     ``(d_out, r)`` and is all zeros, so ``ΔW = B A = 0`` and training starts
     exactly at the base model.
     """
-    raise NotImplementedError
+    return lora_init(d_out, d_in, r)
 
 
 def run_lora_forward(
@@ -1067,7 +1073,7 @@ def run_lora_forward(
     """Forward pass of a LoRA-adapted linear layer without a bias:
     ``x W₀ᵀ + (α / r) · (x Aᵀ) Bᵀ``. Do not build the ``(d_out, d_in)`` update
     ``B A``. Must support autograd and any leading dimensions."""
-    raise NotImplementedError
+    return lora_forward(x, weight, lora_A, lora_B, alpha, r)
 
 
 def run_lora_merge(
@@ -1079,7 +1085,7 @@ def run_lora_merge(
 ) -> Float[Tensor, "d_out d_in"]:
     """Fold the adapter into the base weight: return ``W₀ + (α / r) · B A``.
     Do not modify *weight* in place."""
-    raise NotImplementedError
+    return lora_merge(weight, lora_A, lora_B, alpha, r)
 
 
 # --- Part 1 · Topic 8: Preference alignment — DPO --------------------------------
@@ -1230,7 +1236,7 @@ def get_lora_model(model: nn.Module, r: int, lora_alpha: int, lora_dropout: floa
     Wrap a Hugging Face causal LM with ``peft.get_peft_model`` and
     ``LoraConfig(r, lora_alpha, lora_dropout, target_modules,
     task_type="CAUSAL_LM")``. Only the LoRA matrices may be trainable."""
-    raise NotImplementedError
+    return apply_lora(model, r, lora_alpha, lora_dropout, target_modules)
 
 
 def run_merge_lora_model(peft_model: nn.Module) -> nn.Module:

@@ -13,8 +13,12 @@ DATA_DIR = Path("data/finetune")
 REPORT_PATH = Path(__file__).with_name("artifacts") / "quality_report.json"
 NUM_EXAMPLES = 10_000
 SEED = 42
-MODEL_NAME = os.getenv("PHASE6_TOKENIZER", "meta-llama/Llama-3.1-8B-Instruct")
+MODEL_NAME = os.getenv("PHASE6_TOKENIZER", "meta-llama/Llama-3.2-1B-Instruct")
 MAX_LENGTH = 2048
+TARGET_MODULES = [
+    "q_proj", "k_proj", "v_proj", "o_proj",
+    "gate_proj", "up_proj", "down_proj",
+]
 
 
 def load_legal_examples():
@@ -194,19 +198,119 @@ def preprocess(tokenizer):
     return tokenized
 
 
+def finetune_memory_gb(num_params, num_trainable_params, method):
+    # Estimate weights, gradients and AdamW states, excluding activations.
+    if method == "full":
+        return 16 * num_params / 1e9
+
+    adapter_bytes = 16 * num_trainable_params
+    if method == "lora":
+        return (2 * num_params + adapter_bytes) / 1e9
+    if method == "qlora":
+        return (0.5 * num_params + adapter_bytes) / 1e9
+    raise ValueError(f"Unknown fine-tuning method: {method}")
+
+
+def lora_trainable_params(config, r, target_modules):
+    hidden = config["hidden_size"]
+    heads = config["num_attention_heads"]
+    head_dim = config.get("head_dim", hidden // heads)
+    query = heads * head_dim
+    key_value = config["num_key_value_heads"] * head_dim
+    mlp = config["intermediate_size"]
+
+    # Each projection adds r * (input size + output size) parameters.
+    sizes = {
+        "q_proj": hidden + query,
+        "k_proj": hidden + key_value,
+        "v_proj": hidden + key_value,
+        "o_proj": query + hidden,
+        "gate_proj": hidden + mlp,
+        "up_proj": hidden + mlp,
+        "down_proj": mlp + hidden,
+    }
+    per_layer = 0
+    for name in target_modules:
+        if name not in sizes:
+            raise ValueError(f"Unknown projection: {name}")
+        per_layer += r * sizes[name]
+    return config["num_hidden_layers"] * per_layer
+
+
+def lora_init(d_out, d_in, r):
+    A = torch.empty(r, d_in)
+    torch.nn.init.kaiming_uniform_(A, a=math.sqrt(5))
+    B = torch.zeros(d_out, r)
+    return A, B
+
+
+def lora_forward(x, weight, A, B, alpha, r):
+    base = x @ weight.T
+    adapter = (x @ A.T) @ B.T
+    return base + (alpha / r) * adapter
+
+
+def lora_merge(weight, A, B, alpha, r):
+    return weight + (alpha / r) * (B @ A)
+
+
+def apply_lora(model, r, lora_alpha, lora_dropout, target_modules):
+    from peft import LoraConfig, get_peft_model
+
+    config = LoraConfig(
+        r=r,
+        lora_alpha=lora_alpha,
+        lora_dropout=lora_dropout,
+        target_modules=target_modules,
+        task_type="CAUSAL_LM",
+    )
+    expected = lora_trainable_params(model.config.to_dict(), r, target_modules)
+    model = get_peft_model(model, config)
+    model.print_trainable_parameters()
+    actual, _ = model.get_nb_trainable_parameters()
+    if actual != expected:
+        raise ValueError(f"Expected {expected:,} trainable parameters, got {actual:,}")
+    print(f"Part 1 count matches: {expected:,}")
+    return model
+
+
+def setup_model(model_name):
+    from peft import prepare_model_for_kbit_training
+    from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+
+    quantization = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_use_double_quant=True,
+        bnb_4bit_compute_dtype=torch.bfloat16,
+    )
+    print("Loading model:", model_name)
+    model = AutoModelForCausalLM.from_pretrained(
+        model_name, quantization_config=quantization, device_map={"": 0}
+    )
+    model.config.use_cache = False
+    model = prepare_model_for_kbit_training(model)
+    return apply_lora(model, r=16, lora_alpha=32, lora_dropout=0.05, target_modules=TARGET_MODULES)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--preprocess", action="store_true", help="Use the saved JSONL splits"
-    )
-    if not parser.parse_args().preprocess:
+    parser.add_argument("--model", default=MODEL_NAME, help="Hugging Face model and tokenizer ID")
+    task = parser.add_mutually_exclusive_group()
+    task.add_argument("--preprocess", action="store_true", help="Use the saved JSONL splits")
+    task.add_argument("--setup-model", action="store_true", help="Load QLoRA and check the parameter count")
+    args = parser.parse_args()
+    if args.setup_model:
+        setup_model(args.model)
+        return
+    if not args.preprocess:
         prepare_dataset()
         return
 
     from transformers import AutoTokenizer
 
-    print("Loading tokenizer:", MODEL_NAME)
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    print("Loading tokenizer:", args.model)
+    tokenizer = AutoTokenizer.from_pretrained(args.model)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
