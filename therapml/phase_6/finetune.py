@@ -10,6 +10,7 @@ import torch
 import torch.nn.functional as F
 
 DATASET = "anisafifi/bd-laws"
+HEADING_PROMPT = "Write a short heading in the language of this Bangladeshi legal text."
 REVISION = "9f82bbae72ba7e7ab88c1755ffdb032de4ec64c3"
 DATA_DIR = Path("data/finetune")
 ARTIFACTS_DIR = Path(__file__).with_name("artifacts")
@@ -28,12 +29,11 @@ def load_legal_examples():
     from datasets import load_dataset
 
     rows = load_dataset(DATASET, split="train", revision=REVISION)
-    prompt = "Write a short heading in the language of this Bangladeshi legal text."
     examples = []
     for row in rows:
         text = (row["text"] or "").strip()
         example = {
-            "instruction": f"{prompt}\n\n{text}" if text else "",
+            "instruction": f"{HEADING_PROMPT}\n\n{text}" if text else "",
             "response": row["heading"] or "",
             "source": row["url"],
         }
@@ -181,6 +181,21 @@ def masked_lm_loss(logits, labels):
     predictions = logits[:, :-1].reshape(-1, logits.size(-1)).float()
     targets = labels[:, 1:].reshape(-1)
     return F.cross_entropy(predictions, targets, ignore_index=-100)
+
+
+def sequence_logprobs(logits, labels):
+    # Cross-entropy gives the negative log-probability of each target token.
+    predictions = logits[:, :-1].transpose(1, 2)
+    targets = labels[:, 1:]
+    token_losses = F.cross_entropy(predictions, targets, ignore_index=-100, reduction="none")
+    return -token_losses.sum(dim=1)
+
+
+def dpo_loss(policy_chosen, policy_rejected, reference_chosen, reference_rejected, beta):
+    chosen_rewards = beta * (policy_chosen - reference_chosen)
+    rejected_rewards = beta * (policy_rejected - reference_rejected)
+    loss = -F.logsigmoid(chosen_rewards - rejected_rewards).mean()
+    return loss, chosen_rewards, rejected_rewards
 
 
 def preprocess(tokenizer):
@@ -407,12 +422,12 @@ def train(args, tokenizer, data):
     save_rank_comparison(path, args.rank, losses[-1], trainable, peak_gb)
 
 
-def validation_prompts(tokenizer):
+def validation_prompts(tokenizer, count=50):
     with (DATA_DIR / "validation.jsonl").open(encoding="utf-8") as file:
         examples = [json.loads(line) for line in file]
 
     rows, prompts = [], []
-    for example in random.Random(SEED).sample(examples, 50):
+    for example in random.Random(SEED).sample(examples, count):
         example, feature = fit_legal_example(example, tokenizer, MAX_LENGTH)
         # Only the masked prefix goes to generate. The heading stays in the report.
         n_prompt = feature["labels"].count(-100)
@@ -420,6 +435,105 @@ def validation_prompts(tokenizer):
         instruction, _, passage = example["instruction"].partition("\n\n")
         rows.append({"instruction": instruction, "source": passage, "reference": example["response"]})
     return rows, prompts
+
+
+def load_adapter(model_name, run_name):
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM
+    from transformers.trainer_utils import get_last_checkpoint
+
+    checkpoint = get_last_checkpoint(ARTIFACTS_DIR / "checkpoints" / run_name)
+    if not checkpoint:
+        raise FileNotFoundError(f"No checkpoint for {run_name}")
+    print("Loading adapter:", checkpoint)
+    base = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.bfloat16, device_map={"": 0})
+    return PeftModel.from_pretrained(base, checkpoint).eval()
+
+
+def save_model_card(path, args, config):
+    data = json.loads(REPORT_PATH.read_text())
+    train_args = training_arguments("", args.batch_size)
+    batch = args.batch_size * train_args["gradient_accumulation_steps"]
+    card = f"""---
+base_model: {args.model}
+library_name: peft
+pipeline_tag: text-generation
+datasets:
+- {data["dataset"]}
+language: [bn, en]
+---
+# {args.model.split("/")[-1]} for Bangladeshi legal headings
+
+Built with Meta Llama. Load this LoRA adapter with [{args.model}](https://huggingface.co/{args.model})
+and its tokenizer to draft a short heading in the language of a legal passage.
+Check names, dates and section numbers against the source. This model can invent details.
+
+Use the base tokenizer's chat template with this user message, a blank line and the passage.
+
+> {HEADING_PROMPT}
+
+## Training
+
+The filtered [{data["dataset"]}](https://huggingface.co/datasets/{data["dataset"]}/tree/{data["revision"]})
+split contains {data["train"]:,} training pairs and {data["validation"]:,} validation pairs.
+Each passage is paired with its heading. Only the response contributes to the loss.
+
+- QLoRA with 4-bit NF4 and bf16 compute on all seven attention and MLP projections
+- Rank {config.r}, alpha {config.lora_alpha}, dropout {config.lora_dropout}
+- Learning rate {train_args["learning_rate"]}, cosine schedule, 3% warmup
+- Effective batch size {batch}, epochs {args.epochs}, maximum length {MAX_LENGTH} tokens
+"""
+    path.write_text(card, encoding="utf-8")
+
+
+@torch.inference_mode()
+def next_token_logits(model, prompt):
+    ids = torch.tensor([prompt], device=model.device)
+    return model(input_ids=ids, logits_to_keep=1, use_cache=False).logits[0, -1].float()
+
+
+def export_model(args, tokenizer, output_dir):
+    _, prompts = validation_prompts(tokenizer, count=3)
+    model = load_adapter(args.model, output_dir.name)
+    adapter_dir = output_dir / "adapter"
+    merged_dir = output_dir / "merged"
+    report_path = output_dir / "merge.json"
+    # A previous check no longer applies once we replace the adapter.
+    report_path.unlink(missing_ok=True)
+    model.save_pretrained(adapter_dir)
+    save_model_card(adapter_dir / "README.md", args, model.peft_config["default"])
+
+    # Merging changes the base weights in place, so collect the reference logits first.
+    before = [next_token_logits(model, prompt) for prompt in prompts]
+    merged = merge_lora_model(model).eval()
+    tolerance = 0.05
+    errors = []
+    for i, (prompt, reference) in enumerate(zip(prompts, before), 1):
+        after = next_token_logits(merged, prompt)
+        error = ((after - reference).norm() / reference.norm()).item()
+        errors.append(error)
+        print(f"Prompt {i} relative logit error: {error:.2%}")
+    if not all(error <= tolerance for error in errors):
+        raise ValueError(f"Merge check failed. Relative L2 error must be at most {tolerance:.0%} on each prompt.")
+
+    merged.save_pretrained(merged_dir)
+    tokenizer.save_pretrained(merged_dir)
+    report = {"relative_l2_errors": errors, "tolerance": tolerance}
+    report_path.write_text(json.dumps(report, indent=2) + "\n")
+    print("Saved adapter and verified merged model to", output_dir)
+
+
+def publish_adapter(output_dir, repo_id):
+    from huggingface_hub import HfApi
+
+    adapter_dir = output_dir / "adapter"
+    files = ["adapter_config.json", "adapter_model.safetensors", "README.md"]
+    if not (output_dir / "merge.json").is_file() or not all((adapter_dir / name).is_file() for name in files):
+        raise FileNotFoundError("Run --export first to save the adapter and verify the merge")
+    api = HfApi()
+    repo = api.create_repo(repo_id, exist_ok=True)
+    api.upload_folder(repo_id=repo.repo_id, folder_path=adapter_dir, allow_patterns=files)
+    print("Published adapter:", repo)
 
 
 class HFLogitsWrapper(torch.nn.Module):
@@ -477,19 +591,11 @@ def save_review(path, rows):
 
 
 def evaluate(args, tokenizer, output_dir):
-    from peft import PeftModel
-    from transformers import AutoModelForCausalLM
-    from transformers.trainer_utils import get_last_checkpoint
     from therapml.phase_4.mmlu import mmlu_eval
 
-    checkpoint = get_last_checkpoint(ARTIFACTS_DIR / "checkpoints" / output_dir.name)
-    if not checkpoint:
-        raise FileNotFoundError(f"No checkpoint for {output_dir.name}")
-    print("Loading adapter:", checkpoint)
     dev, test = load_mmlu()
     rows, prompts = validation_prompts(tokenizer)
-    base = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16, device_map={"": 0})
-    model = PeftModel.from_pretrained(base, checkpoint).eval()
+    model = load_adapter(args.model, output_dir.name)
     encode = partial(tokenizer.encode, add_special_tokens=False)
 
     def run(name):
@@ -590,6 +696,8 @@ def main():
     task.add_argument("--preprocess", action="store_true", help="Use the saved JSONL splits")
     task.add_argument("--setup-model", action="store_true", help="Load QLoRA and check the parameter count")
     task.add_argument("--train", action="store_true", help="Train QLoRA on the saved JSONL splits")
+    task.add_argument("--export", action="store_true", help="Save the adapter, verify the bf16 merge and save it")
+    task.add_argument("--publish", metavar="REPO_ID", help="Upload the exported adapter and model card to the Hub")
     task.add_argument("--evaluate", action="store_true", help="Compare base and adapter headings and MMLU accuracy")
     task.add_argument("--judge", action="store_true", help="Grade saved headings with the Phase 4 judge")
     args = parser.parse_args()
@@ -600,10 +708,13 @@ def main():
         setup_model(args.model, args.rank)
         return
     output_dir = ARTIFACTS_DIR / f"{experiment_name(args)}-r{args.rank}"
+    if args.publish:
+        publish_adapter(output_dir, args.publish)
+        return
     if args.judge:
         judge_headings(output_dir)
         return
-    if not args.preprocess and not args.train and not args.evaluate:
+    if not any((args.preprocess, args.train, args.export, args.evaluate)):
         prepare_dataset()
         return
 
@@ -614,6 +725,9 @@ def main():
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
+    if args.export:
+        export_model(args, tokenizer, output_dir)
+        return
     if args.evaluate:
         evaluate(args, tokenizer, output_dir)
         return

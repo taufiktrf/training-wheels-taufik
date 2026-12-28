@@ -13,3 +13,5 @@ wheels/
 wandb/
 /data/finetune/
 /therapml/phase_6/artifacts/checkpoints/
+/therapml/phase_6/artifacts/*/adapter/
+/therapml/phase_6/artifacts/*/merged/

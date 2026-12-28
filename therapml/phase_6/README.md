@@ -2,11 +2,28 @@
 
 ## Run tasks
 
-Run from the repository root with the training environment active.
+Run from the repository root with the training environment active. Use a Hugging Face account with access to the selected model. Evaluation uses the Phase 4 MMLU files and judge.
 
 ```sh
-PHASE6_TOKENIZER=meta-llama/Llama-3.2-1B-Instruct \
+export PHASE6_TOKENIZER=meta-llama/Llama-3.2-1B-Instruct
 pytest tests/phase_6/ -v -s
+
+python -m therapml.phase_6.finetune
+python -m therapml.phase_6.finetune --preprocess
+python -m therapml.phase_6.finetune --setup-model
+python -m therapml.phase_6.finetune --train
+python -m therapml.phase_6.finetune --export
+python -m therapml.phase_6.finetune --evaluate
+python -m therapml.phase_6.finetune --judge
+```
+
+For the full run, set `PHASE6_TOKENIZER` to `meta-llama/Meta-Llama-3-8B-Instruct` before running the commands. The model, batch size, epoch count and rank select the checkpoint.
+
+Review `adapter/README.md` in the run's artifact directory after the merge check passes. To publish the adapter, sign in with write access and replace `YOUR_USERNAME` with your Hub username.
+
+```sh
+hf auth login
+python -m therapml.phase_6.finetune --publish YOUR_USERNAME/Llama-BD-Legal-Headings
 ```
 
 ## Part 1: Concepts (Week 8, Days 1–2)
@@ -90,4 +107,5 @@ Build a single script, finetune.py, using transformers.Trainer and peft. Use the
 - **Preprocessing** — Format chats, mask prompt labels, decode a sample heading and pad batches. [finetune.py](finetune.py)
 - **Model and LoRA Setup** — Load Llama in 4-bit NF4, add LoRA to all seven projections and check the trainable parameter count against Part 1. [finetune.py](finetune.py)
 - **Training** — Train with the Hugging Face Trainer, log metrics to W&B and compare LoRA ranks by validation loss, trainable parameters and peak GPU memory. [finetune.py](finetune.py)
+- **Save, Merge, and Publish** — Save the adapter, merge it into the bf16 base and compare next-token logits on three validation prompts. Publish the adapter and model card to the Hugging Face Hub. [finetune.py](finetune.py)
 - **Evaluation** — Compare base and fine-tuned headings on 50 validation prompts, score them with the Phase 4 judge, measure changes in MMLU accuracy and review five pairs side by side. [finetune.py](finetune.py)

@@ -64,6 +64,7 @@ from therapml.phase_5.context_engineering import (
 from therapml.phase_6.finetune import (
     apply_lora,
     collate,
+    dpo_loss,
     finetune_memory_gb,
     lora_forward,
     lora_init,
@@ -72,6 +73,7 @@ from therapml.phase_6.finetune import (
     masked_lm_loss,
     merge_lora_model,
     quality_filter,
+    sequence_logprobs,
     tokenize_with_loss_mask,
     training_arguments,
     train_val_split,
@@ -1110,7 +1112,7 @@ def run_dpo_loss(
     Return ``(loss, chosen_rewards, rejected_rewards)``. The loss must stay
     finite for very large margins (use ``logsigmoid``).
     """
-    raise NotImplementedError
+    return dpo_loss(policy_chosen_logps, policy_rejected_logps, reference_chosen_logps, reference_rejected_logps, beta)
 
 
 # --- Part 2 · Step 1: Dataset quality pass and split  (finetune.py) --------------
@@ -1199,7 +1201,7 @@ def run_sequence_logprobs(logits: Float[Tensor, "batch seq vocab"], labels: Int[
     """Sum of ``log p(labels[:, t + 1] | ids[:, ≤ t])`` over all positions whose
     label is not ``-100``, one value per sequence: the ``log π(y | x)`` that
     DPO compares between the policy and the reference model."""
-    raise NotImplementedError
+    return sequence_logprobs(logits, labels)
 
 
 # --- Part 2 · Steps 3–4: LoRA setup and training config  (finetune.py) -----------
