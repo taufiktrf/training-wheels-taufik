@@ -138,13 +138,13 @@ def tokenize_with_loss_mask(tokenizer, example, max_length=None, system_prompt=N
     }
 
 
-def tokenize_legal_example(example, tokenizer, max_length):
+def fit_legal_example(example, tokenizer, max_length):
     prompt, _, passage = example["instruction"].partition("\n\n")
     while True:
         feature = tokenize_with_loss_mask(tokenizer, example)
         length = len(feature["input_ids"])
         if length <= max_length:
-            return feature
+            return example, feature
 
         # Shorten only the passage to keep the full heading.
         keep = len(passage) * max_length // length
@@ -152,6 +152,11 @@ def tokenize_legal_example(example, tokenizer, max_length):
             raise ValueError("No room for the passage after the prompt and heading")
         passage = passage[:keep]
         example = {**example, "instruction": f"{prompt}\n\n{passage}"}
+
+
+def tokenize_legal_example(example, tokenizer, max_length):
+    _, feature = fit_legal_example(example, tokenizer, max_length)
+    return feature
 
 
 def collate(features, pad_token_id, label_pad_token_id=-100, pad_to_multiple_of=None):
@@ -354,6 +359,10 @@ def save_rank_comparison(path, rank, val_loss, trainable, peak_gb):
     print(path.read_text())
 
 
+def experiment_name(args):
+    return f"{args.model.split('/')[-1]}-bs{args.batch_size}-e{args.epochs}"
+
+
 def train(args, tokenizer, data):
     import wandb
     from transformers import Trainer, TrainingArguments, set_seed
@@ -361,7 +370,7 @@ def train(args, tokenizer, data):
     set_seed(SEED)
     model = setup_model(args.model, args.rank)
     trainable, _ = model.get_nb_trainable_parameters()
-    experiment = f"{args.model.split('/')[-1]}-bs{args.batch_size}-e{args.epochs}"
+    experiment = experiment_name(args)
     run_name = f"{experiment}-r{args.rank}"
     output_dir = ARTIFACTS_DIR / "checkpoints" / run_name
     kwargs = training_arguments(str(output_dir), args.batch_size, num_train_epochs=args.epochs)
@@ -398,6 +407,179 @@ def train(args, tokenizer, data):
     save_rank_comparison(path, args.rank, losses[-1], trainable, peak_gb)
 
 
+def validation_prompts(tokenizer):
+    with (DATA_DIR / "validation.jsonl").open(encoding="utf-8") as file:
+        examples = [json.loads(line) for line in file]
+
+    rows, prompts = [], []
+    for example in random.Random(SEED).sample(examples, 50):
+        example, feature = fit_legal_example(example, tokenizer, MAX_LENGTH)
+        # Only the masked prefix goes to generate. The heading stays in the report.
+        n_prompt = feature["labels"].count(-100)
+        prompts.append(feature["input_ids"][:n_prompt])
+        instruction, _, passage = example["instruction"].partition("\n\n")
+        rows.append({"instruction": instruction, "source": passage, "reference": example["response"]})
+    return rows, prompts
+
+
+class HFLogitsWrapper(torch.nn.Module):
+    def __init__(self, hf_model):
+        super().__init__()
+        self.hf_model = hf_model
+
+    def forward(self, idx):
+        return self.hf_model(idx).logits
+
+
+def load_mmlu():
+    from therapml.phase_4.mmlu import LETTERS
+
+    subjects = ["college_computer_science", "elementary_mathematics", "jurisprudence"]
+    root = Path(os.getenv("PHASE4_MMLU_DIR", "/tmp/mmlu/data")).expanduser()
+
+    def read_questions(subject, split):
+        path = root / split / f"{subject}_{split}.csv"
+        with path.open(newline="", encoding="utf-8") as file:
+            return [
+                {"question": row[0], "choices": row[1:5], "answer": LETTERS.index(row[5].strip())}
+                for row in csv.reader(file)
+            ]
+
+    dev, test = {}, {}
+    rng = random.Random(SEED)
+    for subject in subjects:
+        dev[subject] = read_questions(subject, "dev")[:5]
+        test[subject] = rng.sample(read_questions(subject, "test"), 50)
+    return dev, test
+
+
+@torch.inference_mode()
+def generate_heading(model, tokenizer, prompt):
+    ids = torch.tensor([prompt], device=model.device)
+    output = model.generate(
+        input_ids=ids, attention_mask=torch.ones_like(ids),
+        max_new_tokens=128, do_sample=False, pad_token_id=tokenizer.pad_token_id,
+    )
+    return tokenizer.decode(output[0, len(prompt):], skip_special_tokens=True).strip()
+
+
+def save_review(path, rows):
+    def cell(text):
+        return text.replace("|", "\\|").replace("\n", "<br>")
+
+    with path.open("w", encoding="utf-8") as file:
+        print("# Legal heading comparison", file=file)
+        print("\nCompare the heading format, tone and accuracy against the passage in each example.", file=file)
+        for i, row in enumerate(rows[:5], 1):
+            print(f"\n## Example {i}\n\n{row['source']}\n", file=file)
+            print("| Reference | Base | Fine-tuned |\n| --- | --- | --- |", file=file)
+            print(f"| {cell(row['reference'])} | {cell(row['base'])} | {cell(row['tuned'])} |", file=file)
+
+
+def evaluate(args, tokenizer, output_dir):
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM
+    from transformers.trainer_utils import get_last_checkpoint
+    from therapml.phase_4.mmlu import mmlu_eval
+
+    checkpoint = get_last_checkpoint(ARTIFACTS_DIR / "checkpoints" / output_dir.name)
+    if not checkpoint:
+        raise FileNotFoundError(f"No checkpoint for {output_dir.name}")
+    print("Loading adapter:", checkpoint)
+    dev, test = load_mmlu()
+    rows, prompts = validation_prompts(tokenizer)
+    base = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16, device_map={"": 0})
+    model = PeftModel.from_pretrained(base, checkpoint).eval()
+    encode = partial(tokenizer.encode, add_special_tokens=False)
+
+    def run(name):
+        print(f"Generating {name} headings...")
+        for row, prompt in zip(rows, prompts):
+            row[name] = generate_heading(model, tokenizer, prompt)
+        print(f"Running {name} MMLU...")
+        result = mmlu_eval(HFLogitsWrapper(model), encode, dev, test, num_shots=5, context_length=MAX_LENGTH)
+        return {**result["per_subject"], "overall": result["overall"]}
+
+    with model.disable_adapter():
+        before = run("base")
+    after = run("tuned")
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    save_jsonl(output_dir / "generations.jsonl", rows)
+    save_review(output_dir / "review.md", rows)
+    scores = {}
+    for subject, accuracy in before.items():
+        change = round(100 * (after[subject] - accuracy), 2)
+        scores[subject] = {"base": accuracy, "tuned": after[subject], "change_pp": change}
+        print(f"{subject}: {accuracy:.1%} -> {after[subject]:.1%} ({change:+} pp)")
+    (output_dir / "mmlu.json").write_text(json.dumps(scores, indent=2) + "\n")
+    print("Saved evaluation to", output_dir)
+
+
+def save_comparison(output_dir, summary, judge_model, n_pairs):
+    mmlu = json.loads((output_dir / "mmlu.json").read_text())
+    lines = [
+        f"# {output_dir.name}",
+        "",
+        f"{judge_model} scored {n_pairs} pairs on a 1–5 scale. MMLU used 5 shots and 50 questions per subject.",
+        "",
+        "| Metric | Base | Fine-tuned | Change |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for dimension, stats in summary["base"].items():
+        base = stats["mean"]
+        tuned = summary["tuned"][dimension]["mean"]
+        lines.append(f"| {dimension} | {base:.2f} | {tuned:.2f} | {tuned - base:+.2f} |")
+    for subject, scores in mmlu.items():
+        lines.append(
+            f"| MMLU {subject} | {scores['base']:.1%} | {scores['tuned']:.1%} | {scores['change_pp']:+.2f} pp |"
+        )
+    lines.append("\n[Review five heading pairs](review.md)\n")
+    table = "\n".join(lines)
+    (output_dir / "comparison.md").write_text(table, encoding="utf-8")
+    print(table)
+
+
+def judge_headings(output_dir):
+    from therapml.phase_4.judge_suite import judge_batch, judge_summary, teacher_judge
+
+    rubric = {
+        "scale": [1, 5],
+        "dimensions": {
+            "coherence": "Is the heading clear and readable?",
+            "informativeness": "Does it capture the main legal subject or action?",
+            "faithfulness": "Is it supported by the passage without invented details?",
+            "instruction_following": "Is it a single short heading in the passage's language, without commentary?",
+        },
+    }
+    judge_model = os.getenv("PHASE4_JUDGE_MODEL", "qwen2.5:32b")
+    judge = teacher_judge(
+        os.getenv("PHASE4_JUDGE_URL", "http://localhost:11434"), judge_model, os.getenv("PHASE4_JUDGE_API_KEY")
+    )
+    with (output_dir / "generations.jsonl").open(encoding="utf-8") as file:
+        rows = [json.loads(line) for line in file]
+
+    scores = {}
+    for name in ("base", "tuned"):
+        print(f"Scoring {name} headings...")
+        items = [
+            {"instruction": row["instruction"], "source": row["source"], "response": row[name]}
+            for row in rows
+        ]
+        scores[name] = judge_batch(judge, rubric, items, max_workers=1)
+
+    # Keep the same prompts on both sides if the judge returned invalid JSON.
+    pairs = [(a, b) for a, b in zip(scores["base"], scores["tuned"]) if a and b]
+    if not pairs:
+        raise ValueError("No valid judge pairs. Check the Phase 4 judge model and JSON responses.")
+    before, after = zip(*pairs)
+    summary = {"base": judge_summary(before, rubric), "tuned": judge_summary(after, rubric)}
+    report = {"judge": judge_model, "summary": summary, "scores": scores}
+    (output_dir / "judge.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(f"Scored {len(pairs)}/{len(rows)} pairs")
+    save_comparison(output_dir, summary, judge_model, len(pairs))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=MODEL_NAME, help="Hugging Face model and tokenizer ID")
@@ -408,6 +590,8 @@ def main():
     task.add_argument("--preprocess", action="store_true", help="Use the saved JSONL splits")
     task.add_argument("--setup-model", action="store_true", help="Load QLoRA and check the parameter count")
     task.add_argument("--train", action="store_true", help="Train QLoRA on the saved JSONL splits")
+    task.add_argument("--evaluate", action="store_true", help="Compare base and adapter headings and MMLU accuracy")
+    task.add_argument("--judge", action="store_true", help="Grade saved headings with the Phase 4 judge")
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("--batch-size must be positive")
@@ -415,7 +599,11 @@ def main():
     if args.setup_model:
         setup_model(args.model, args.rank)
         return
-    if not args.preprocess and not args.train:
+    output_dir = ARTIFACTS_DIR / f"{experiment_name(args)}-r{args.rank}"
+    if args.judge:
+        judge_headings(output_dir)
+        return
+    if not args.preprocess and not args.train and not args.evaluate:
         prepare_dataset()
         return
 
@@ -425,6 +613,10 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
+
+    if args.evaluate:
+        evaluate(args, tokenizer, output_dir)
+        return
 
     data = preprocess(tokenizer)
     if args.train:

@@ -1,0 +1,655 @@
+{
+  "judge": "qwen2.5:32b",
+  "summary": {
+    "base": {
+      "coherence": {
+        "mean": 2.24,
+        "std": 1.2545427657200086,
+        "n": 50
+      },
+      "informativeness": {
+        "mean": 2.08,
+        "std": 1.0659861774958646,
+        "n": 50
+      },
+      "faithfulness": {
+        "mean": 2.22,
+        "std": 1.0745668325195135,
+        "n": 50
+      },
+      "instruction_following": {
+        "mean": 1.82,
+        "std": 0.9623525596056738,
+        "n": 50
+      }
+    },
+    "tuned": {
+      "coherence": {
+        "mean": 4.84,
+        "std": 0.3703280399090206,
+        "n": 50
+      },
+      "informativeness": {
+        "mean": 4.12,
+        "std": 0.8722478584270714,
+        "n": 50
+      },
+      "faithfulness": {
+        "mean": 4.38,
+        "std": 0.9233921492109892,
+        "n": 50
+      },
+      "instruction_following": {
+        "mean": 4.78,
+        "std": 0.46467017049401693,
+        "n": 50
+      }
+    }
+  },
+  "scores": {
+    "base": [
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 2,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 5,
+        "informativeness": 2,
+        "faithfulness": 2,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 2,
+        "informativeness": 3,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 3,
+        "informativeness": 4,
+        "faithfulness": 4,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 2,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 3,
+        "informativeness": 2,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 3,
+        "informativeness": 2,
+        "faithfulness": 1,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 2,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 2,
+        "faithfulness": 2,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 2,
+        "informativeness": 2,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 1,
+        "informativeness": 2,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 2,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 2,
+        "informativeness": 3,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 1,
+        "informativeness": 2,
+        "faithfulness": 1,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 3,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 4,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 2,
+        "informativeness": 2,
+        "faithfulness": 2,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 4,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 2,
+        "informativeness": 2,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 5,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 2,
+        "informativeness": 1,
+        "faithfulness": 1,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 2,
+        "informativeness": 3,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 2,
+        "informativeness": 2,
+        "faithfulness": 3,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 5,
+        "informativeness": 2,
+        "faithfulness": 1,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 2,
+        "informativeness": 2,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 2,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 1,
+        "informativeness": 1,
+        "faithfulness": 2,
+        "instruction_following": 1
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 3,
+        "informativeness": 2,
+        "faithfulness": 3,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 1,
+        "informativeness": 2,
+        "faithfulness": 1,
+        "instruction_following": 2
+      },
+      {
+        "coherence": 4,
+        "informativeness": 5,
+        "faithfulness": 4,
+        "instruction_following": 2
+      }
+    ],
+    "tuned": [
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 4,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 4,
+        "informativeness": 3,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 4,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 5,
+        "informativeness": 2,
+        "faithfulness": 1,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 4,
+        "informativeness": 5,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 4,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 3,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 4,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 2,
+        "faithfulness": 3,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 4,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 3,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 4,
+        "informativeness": 5,
+        "faithfulness": 5,
+        "instruction_following": 4
+      },
+      {
+        "coherence": 4,
+        "informativeness": 5,
+        "faithfulness": 4,
+        "instruction_following": 3
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      },
+      {
+        "coherence": 5,
+        "informativeness": 4,
+        "faithfulness": 5,
+        "instruction_following": 5
+      }
+    ]
+  }
+}

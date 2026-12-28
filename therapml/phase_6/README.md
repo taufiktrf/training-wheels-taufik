@@ -90,3 +90,4 @@ Build a single script, finetune.py, using transformers.Trainer and peft. Use the
 - **Preprocessing** — Format chats, mask prompt labels, decode a sample heading and pad batches. [finetune.py](finetune.py)
 - **Model and LoRA Setup** — Load Llama in 4-bit NF4, add LoRA to all seven projections and check the trainable parameter count against Part 1. [finetune.py](finetune.py)
 - **Training** — Train with the Hugging Face Trainer, log metrics to W&B and compare LoRA ranks by validation loss, trainable parameters and peak GPU memory. [finetune.py](finetune.py)
+- **Evaluation** — Compare base and fine-tuned headings on 50 validation prompts, score them with the Phase 4 judge, measure changes in MMLU accuracy and review five pairs side by side. [finetune.py](finetune.py)
