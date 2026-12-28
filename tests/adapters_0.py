@@ -70,8 +70,10 @@ from therapml.phase_6.finetune import (
     lora_merge,
     lora_trainable_params,
     masked_lm_loss,
+    merge_lora_model,
     quality_filter,
     tokenize_with_loss_mask,
+    training_arguments,
     train_val_split,
 )
 
@@ -1227,7 +1229,9 @@ def get_training_arguments_kwargs(
         eval_strategy      = "steps", with a positive integer eval_steps
         report_to          = "wandb"           (or a list containing it)
     """
-    raise NotImplementedError
+    return training_arguments(
+        output_dir, per_device_train_batch_size, num_devices, effective_batch_size, num_train_epochs, seed
+    )
 
 
 def get_lora_model(model: nn.Module, r: int, lora_alpha: int, lora_dropout: float, target_modules: list[str]) -> nn.Module:
@@ -1244,4 +1248,4 @@ def run_merge_lora_model(peft_model: nn.Module) -> nn.Module:
 
     Return a plain model with every adapter folded into its base weight
     (``merge_and_unload``). It must give the same logits as *peft_model*."""
-    raise NotImplementedError
+    return merge_lora_model(peft_model)

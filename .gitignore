@@ -12,3 +12,4 @@ wheels/
 .narrativeqa_data/
 wandb/
 /data/finetune/
+/therapml/phase_6/artifacts/checkpoints/

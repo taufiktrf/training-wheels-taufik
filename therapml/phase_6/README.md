@@ -89,3 +89,4 @@ Build a single script, finetune.py, using transformers.Trainer and peft. Use the
 - **Legal Dataset** — Prepare and split the instruction–response pairs. [finetune.py](finetune.py), [quality_report.json](artifacts/quality_report.json)
 - **Preprocessing** — Format chats, mask prompt labels, decode a sample heading and pad batches. [finetune.py](finetune.py)
 - **Model and LoRA Setup** — Load Llama in 4-bit NF4, add LoRA to all seven projections and check the trainable parameter count against Part 1. [finetune.py](finetune.py)
+- **Training** — Train with the Hugging Face Trainer, log metrics to W&B and compare LoRA ranks by validation loss, trainable parameters and peak GPU memory. [finetune.py](finetune.py)

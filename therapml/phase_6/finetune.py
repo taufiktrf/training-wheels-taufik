@@ -1,8 +1,10 @@
 import argparse
+import csv
 import json
 import math
 import os
 import random
+from functools import partial
 from pathlib import Path
 import torch
 import torch.nn.functional as F
@@ -10,7 +12,8 @@ import torch.nn.functional as F
 DATASET = "anisafifi/bd-laws"
 REVISION = "9f82bbae72ba7e7ab88c1755ffdb032de4ec64c3"
 DATA_DIR = Path("data/finetune")
-REPORT_PATH = Path(__file__).with_name("artifacts") / "quality_report.json"
+ARTIFACTS_DIR = Path(__file__).with_name("artifacts")
+REPORT_PATH = ARTIFACTS_DIR / "quality_report.json"
 NUM_EXAMPLES = 10_000
 SEED = 42
 MODEL_NAME = os.getenv("PHASE6_TOKENIZER", "meta-llama/Llama-3.2-1B-Instruct")
@@ -274,7 +277,13 @@ def apply_lora(model, r, lora_alpha, lora_dropout, target_modules):
     return model
 
 
-def setup_model(model_name):
+def merge_lora_model(peft_model):
+    if getattr(peft_model.get_base_model(), "is_loaded_in_4bit", False):
+        raise ValueError("Reload the base model in bf16 and attach the adapter before merging")
+    return peft_model.merge_and_unload()
+
+
+def setup_model(model_name, rank=16):
     from peft import prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
 
@@ -290,20 +299,123 @@ def setup_model(model_name):
     )
     model.config.use_cache = False
     model = prepare_model_for_kbit_training(model)
-    return apply_lora(model, r=16, lora_alpha=32, lora_dropout=0.05, target_modules=TARGET_MODULES)
+    return apply_lora(model, r=rank, lora_alpha=2 * rank, lora_dropout=0.05, target_modules=TARGET_MODULES)
+
+
+def training_arguments(
+    output_dir,
+    per_device_train_batch_size,
+    num_devices=1,
+    effective_batch_size=32,
+    num_train_epochs=1,
+    seed=SEED,
+):
+    batch_size = per_device_train_batch_size * num_devices
+    return {
+        "output_dir": output_dir,
+        "seed": seed,
+        "learning_rate": 2e-4,
+        "lr_scheduler_type": "cosine",
+        "warmup_steps": 0.03,
+        "per_device_train_batch_size": per_device_train_batch_size,
+        "per_device_eval_batch_size": per_device_train_batch_size,
+        "gradient_accumulation_steps": math.ceil(effective_batch_size / batch_size),
+        "num_train_epochs": num_train_epochs,
+        "optim": "paged_adamw_32bit",
+        "bf16": True,
+        "gradient_checkpointing": True,
+        "logging_steps": 1,
+        "eval_strategy": "steps",
+        "eval_steps": 50,
+        "save_strategy": "epoch",
+        "save_total_limit": 1,
+        "report_to": "wandb",
+    }
+
+
+def save_rank_comparison(path, rank, val_loss, trainable, peak_gb):
+    rows = {}
+    if path.exists():
+        with path.open(newline="") as file:
+            for row in csv.DictReader(file):
+                rows[int(row["rank"])] = row
+
+    rows[rank] = {
+        "rank": rank,
+        "validation_loss": val_loss,
+        "trainable_params": trainable,
+        "peak_gpu_gb": round(peak_gb, 3),
+    }
+    with path.open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=rows[rank].keys())
+        writer.writeheader()
+        for r in sorted(rows):
+            writer.writerow(rows[r])
+    print(path.read_text())
+
+
+def train(args, tokenizer, data):
+    import wandb
+    from transformers import Trainer, TrainingArguments, set_seed
+
+    set_seed(SEED)
+    model = setup_model(args.model, args.rank)
+    trainable, _ = model.get_nb_trainable_parameters()
+    experiment = f"{args.model.split('/')[-1]}-bs{args.batch_size}-e{args.epochs}"
+    run_name = f"{experiment}-r{args.rank}"
+    output_dir = ARTIFACTS_DIR / "checkpoints" / run_name
+    kwargs = training_arguments(str(output_dir), args.batch_size, num_train_epochs=args.epochs)
+    trainer = Trainer(
+        model=model,
+        args=TrainingArguments(**kwargs, run_name=run_name),
+        train_dataset=data["train"],
+        eval_dataset=data["validation"],
+        processing_class=tokenizer,
+        data_collator=partial(collate, pad_token_id=tokenizer.pad_token_id),
+    )
+
+    with wandb.init(
+        project="therapml-training-taufik",
+        name=run_name,
+        dir=ARTIFACTS_DIR,
+        mode=os.getenv("WANDB_MODE", "offline"),
+        config={
+            "base_model": args.model,
+            "rank": args.rank,
+            "dataset": DATASET,
+            "dataset_revision": REVISION,
+            "max_length": MAX_LENGTH,
+        },
+    ):
+        torch.cuda.reset_peak_memory_stats()
+        trainer.train()
+        peak_gb = torch.cuda.max_memory_allocated() / 1e9
+        trainer.log({"peak_gpu_gb": peak_gb, "trainable_params": trainable})
+
+    # Trainer evaluates at the final step, even between scheduled evaluations.
+    losses = [row["eval_loss"] for row in trainer.state.log_history if "eval_loss" in row]
+    path = ARTIFACTS_DIR / f"{experiment}-ranks.csv"
+    save_rank_comparison(path, args.rank, losses[-1], trainable, peak_gb)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=MODEL_NAME, help="Hugging Face model and tokenizer ID")
+    parser.add_argument("--rank", type=int, choices=[4, 16, 64], default=16)
+    parser.add_argument("--batch-size", type=int, default=2, help="Examples per GPU before accumulation")
+    parser.add_argument("--epochs", type=int, choices=[1, 2], default=1)
     task = parser.add_mutually_exclusive_group()
     task.add_argument("--preprocess", action="store_true", help="Use the saved JSONL splits")
     task.add_argument("--setup-model", action="store_true", help="Load QLoRA and check the parameter count")
+    task.add_argument("--train", action="store_true", help="Train QLoRA on the saved JSONL splits")
     args = parser.parse_args()
+    if args.batch_size < 1:
+        parser.error("--batch-size must be positive")
+
     if args.setup_model:
-        setup_model(args.model)
+        setup_model(args.model, args.rank)
         return
-    if not args.preprocess:
+    if not args.preprocess and not args.train:
         prepare_dataset()
         return
 
@@ -314,8 +426,12 @@ def main():
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    train = preprocess(tokenizer)["train"]
-    batch = collate([train[0], train[1]], tokenizer.pad_token_id)
+    data = preprocess(tokenizer)
+    if args.train:
+        train(args, tokenizer, data)
+        return
+
+    batch = collate([data["train"][0], data["train"][1]], tokenizer.pad_token_id)
     print("Batch shape:", batch["input_ids"].shape)
 
 
